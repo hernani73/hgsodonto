@@ -18,6 +18,7 @@ M=../migrations
            $M/20261123_relatorios_caixa.sql \
            $M/20261124_detalhes_procedimentos.sql \
            $M/20261124b_crm_vendas.sql \
+           80_permissoes.sql \
            90_dados_demo.sql; do
     echo; echo "-- ===== $(basename "$f") ====="; cat "$f"
   done
