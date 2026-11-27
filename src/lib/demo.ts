@@ -12,3 +12,27 @@ export function urlWhatsApp(numero: string, mensagem = ''): string {
   const destino = MODO_DEMO ? '' : numero;
   return `https://wa.me/${destino}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ''}`;
 }
+
+/**
+ * Abre a conversa no WhatsApp. Na demo não abre nada: mostra a mensagem que seria
+ * enviada, para o visitante ver o recurso sem contatar ninguém.
+ */
+export function abrirWhatsApp(url: string): void {
+  if (MODO_DEMO) {
+    let texto = '';
+    try {
+      texto = new URL(url).searchParams.get('text') ?? '';
+    } catch {
+      /* link inválido: mostra só o aviso */
+    }
+    window.alert(
+      'Demonstração: nenhuma mensagem é enviada.\n\n' +
+        (texto ? `No sistema real, o WhatsApp abriria com esta mensagem para o paciente:\n\n${texto}` : '')
+    );
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** Link de avaliação no Google usado na demo (fictício). */
+export const LINK_AVALIACAO_DEMO = 'https://exemplo.com.br/avalie-a-clinica';

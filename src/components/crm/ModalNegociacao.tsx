@@ -1,5 +1,6 @@
 'use client';
 
+import { abrirWhatsApp as abrirLinkWhatsApp } from '@/lib/demo';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
@@ -244,7 +245,7 @@ export function ModalNegociacao({
     const primeiroNome = form.nome.trim().split(' ')[0];
     const link = linkWhatsApp(form.telefone, primeiroNome ? `Olá ${primeiroNome}, tudo bem?` : '');
     if (!link) return;
-    window.open(link, '_blank', 'noopener,noreferrer');
+    abrirLinkWhatsApp(link);
     registrarAtividade('WHATSAPP', 'Conversa iniciada pelo WhatsApp');
   }
 
