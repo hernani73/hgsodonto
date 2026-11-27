@@ -1,6 +1,6 @@
 'use client';
 
-import { urlWhatsApp } from '@/lib/demo';
+import { abrirWhatsApp, urlWhatsApp } from '@/lib/demo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { formatarTelefoneWhatsApp } from '@/lib/agenda';
@@ -111,7 +111,7 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
       `Olá ${primeiroNome}! Segue o orçamento nº ${o.numero} do seu tratamento na ${NOME_CLINICA}: ` +
       `total de ${moeda(o.total)}${parcelas}. ` +
       `Veja os detalhes e aprove pelo link: ${linkOrcamento(o.token)}`;
-    window.open(urlWhatsApp(tel, texto), '_blank', 'noopener,noreferrer');
+    abrirWhatsApp(urlWhatsApp(tel, texto));
     if (o.status === 'RASCUNHO') await alterarStatus(o, 'ENVIADO');
   }
 

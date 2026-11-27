@@ -1,5 +1,6 @@
 'use client';
 
+import { MODO_DEMO, abrirWhatsApp } from '@/lib/demo';
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import {
@@ -85,7 +86,7 @@ function CartaoNegociacao({
             </Link>
           )}
           {whatsapp && (
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="text-emerald-600 hover:text-emerald-700">
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" title="WhatsApp" onClick={(e) => { if (MODO_DEMO) { e.preventDefault(); abrirWhatsApp(whatsapp); } }} className="text-emerald-600 hover:text-emerald-700">
               <MessageCircle size={13} />
             </a>
           )}

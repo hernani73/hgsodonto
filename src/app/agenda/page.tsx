@@ -1,6 +1,6 @@
 'use client';
 
-import { urlWhatsApp } from '@/lib/demo';
+import { abrirWhatsApp, urlWhatsApp } from '@/lib/demo';
 import { useState, useEffect, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -134,8 +134,7 @@ export default function AgendaPage() {
     const link = item.confirmacao_token ? linkConfirmacao(item.confirmacao_token) : null;
     const mensagem = mensagemLembrete(item, link);
 
-    const url = urlWhatsApp(telFormatado, mensagem);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    abrirWhatsApp(urlWhatsApp(telFormatado, mensagem));
 
     const { error } = await supabase
       .from('agendamentos')
@@ -148,11 +147,7 @@ export default function AgendaPage() {
     const telFormatado = formatarTelefoneWhatsApp(item.pacientes?.telefone ?? '');
     if (!telFormatado) return;
     const mensagem = mensagemAvaliacao(item, NOME_CLINICA, LINK_AVALIACAO_GOOGLE);
-    window.open(
-      urlWhatsApp(telFormatado, mensagem),
-      '_blank',
-      'noopener,noreferrer'
-    );
+    abrirWhatsApp(urlWhatsApp(telFormatado, mensagem));
   }
 
   async function enviarLembreteEmail(item: Agendamento) {

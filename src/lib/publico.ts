@@ -1,3 +1,4 @@
+import { LINK_AVALIACAO_DEMO, MODO_DEMO } from '@/lib/demo';
 // Páginas abertas ao paciente, sem login: confirmação de consulta e orçamento.
 // Elas não passam pelo protetor de acesso nem mostram o menu do gerenciador.
 const PREFIXOS_PUBLICOS = ['/confirmar/', '/orcamento/'];
@@ -10,8 +11,9 @@ export function ehRotaPublica(pathname: string | null | undefined): boolean {
 export const NOME_CLINICA = process.env.NEXT_PUBLIC_CLINICA_NOME || 'HGSOdonto';
 
 /** Link para o paciente avaliar a clínica no Google (Perfil da Empresa). */
-export const LINK_AVALIACAO_GOOGLE =
-  process.env.NEXT_PUBLIC_GOOGLE_AVALIACAO_URL?.trim() ||
+export const LINK_AVALIACAO_GOOGLE = MODO_DEMO
+  ? LINK_AVALIACAO_DEMO
+  : process.env.NEXT_PUBLIC_GOOGLE_AVALIACAO_URL?.trim() ||
   'https://g.page/r/CexK3HL4I83GEAI/review';
 
 export const TOKEN_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
