@@ -1,0 +1,436 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import {
+  type EstoqueItem,
+  type EstoqueMovimento,
+  emailUsuarioAtual,
+  moeda,
+} from '@/lib/gestao';
+import {
+  AlertTriangle,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  History,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
+
+const inputCls =
+  'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-marca-500';
+const labelCls = 'block text-xs font-bold text-slate-700 mb-1';
+
+const CATEGORIAS = ['Descartáveis', 'Anestésicos', 'Resinas e restauradores', 'Endodontia', 'Prótese', 'Implantes', 'Higiene / Biossegurança', 'Medicamentos', 'Instrumentais', 'Outros'];
+const UNIDADES = ['un', 'cx', 'pct', 'tubo', 'frasco', 'ml', 'g', 'par', 'rolo', 'kit'];
+
+type FormItem = Omit<EstoqueItem, 'id' | 'quantidade'> & { id?: string; quantidadeInicial?: number };
+
+const ITEM_VAZIO: FormItem = {
+  nome: '',
+  categoria: 'Descartáveis',
+  unidade: 'un',
+  quantidade_minima: 0,
+  custo_unitario: null,
+  fornecedor: '',
+  validade: null,
+  ativo: true,
+  quantidadeInicial: 0,
+};
+
+const fmtQtd = (n: number) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+function vencendo(validade?: string | null): 'vencido' | 'proximo' | null {
+  if (!validade) return null;
+  const hoje = new Date().toLocaleDateString('en-CA');
+  if (validade < hoje) return 'vencido';
+  const limite = new Date();
+  limite.setDate(limite.getDate() + 60);
+  return validade <= limite.toLocaleDateString('en-CA') ? 'proximo' : null;
+}
+
+export default function EstoquePage() {
+  const [itens, setItens] = useState<EstoqueItem[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
+  const [soAbaixo, setSoAbaixo] = useState(false);
+  const [mostrarInativos, setMostrarInativos] = useState(false);
+  const [formItem, setFormItem] = useState<FormItem | null>(null);
+  const [movimento, setMovimento] = useState<{ item: EstoqueItem; tipo: EstoqueMovimento['tipo'] } | null>(null);
+  const [historico, setHistorico] = useState<EstoqueItem | null>(null);
+
+  function buscar() {
+    return supabase.from('estoque_itens').select('*').order('nome', { ascending: true });
+  }
+
+  async function recarregar() {
+    const { data, error } = await buscar();
+    setItens((data as EstoqueItem[]) ?? []);
+    setErro(error?.message ?? null);
+  }
+
+  useEffect(() => {
+    let ativo = true;
+    buscar().then(({ data, error }) => {
+      if (!ativo) return;
+      setItens((data as EstoqueItem[]) ?? []);
+      setErro(error?.message ?? null);
+      setCarregando(false);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const abaixoDoMinimo = itens.filter((i) => i.ativo && Number(i.quantidade) <= Number(i.quantidade_minima) && Number(i.quantidade_minima) > 0);
+  const valorEmEstoque = itens
+    .filter((i) => i.ativo)
+    .reduce((s, i) => s + Math.max(0, Number(i.quantidade)) * Number(i.custo_unitario || 0), 0);
+
+  const visiveis = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return itens.filter((i) => {
+      if (!mostrarInativos && !i.ativo) return false;
+      if (soAbaixo && !(Number(i.quantidade) <= Number(i.quantidade_minima) && Number(i.quantidade_minima) > 0)) return false;
+      if (!termo) return true;
+      return [i.nome, i.categoria, i.fornecedor].some((c) => c?.toLowerCase().includes(termo));
+    });
+  }, [itens, busca, soAbaixo, mostrarInativos]);
+
+  async function salvarItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!formItem) return;
+    const { id, quantidadeInicial, ...dados } = formItem;
+    const payload = {
+      ...dados,
+      nome: dados.nome.trim(),
+      fornecedor: dados.fornecedor?.trim() || null,
+      custo_unitario: dados.custo_unitario ?? null,
+      validade: dados.validade || null,
+      quantidade_minima: Number(dados.quantidade_minima) || 0,
+    };
+    if (id) {
+      const { error } = await supabase.from('estoque_itens').update(payload).eq('id', id);
+      if (error) return alert('Erro ao salvar item: ' + error.message);
+    } else {
+      const { data, error } = await supabase.from('estoque_itens').insert(payload).select('id').single();
+      if (error) return alert('Erro ao salvar item: ' + error.message);
+      if (data && quantidadeInicial && quantidadeInicial > 0) {
+        await supabase.from('estoque_movimentos').insert({
+          item_id: data.id,
+          tipo: 'ENTRADA',
+          quantidade: quantidadeInicial,
+          motivo: 'Saldo inicial',
+          criado_por: await emailUsuarioAtual(),
+        });
+      }
+    }
+    setFormItem(null);
+    recarregar();
+  }
+
+  async function excluirItem(i: EstoqueItem) {
+    if (!confirm(`Excluir "${i.nome}" e todo o histórico de movimentações? Para guardar o histórico, prefira desativar.`)) return;
+    const { error } = await supabase.from('estoque_itens').delete().eq('id', i.id);
+    if (error) alert('Erro ao excluir: ' + error.message);
+    recarregar();
+  }
+
+  return (
+    <div className="p-4 md:p-6 space-y-4 max-w-6xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <Package size={20} className="text-marca-600" /> Estoque
+          </h1>
+          <p className="text-xs text-slate-500">Materiais da clínica, entradas, saídas e alerta de estoque mínimo.</p>
+        </div>
+        <button type="button" onClick={() => setFormItem({ ...ITEM_VAZIO })}
+          className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
+          <Plus size={15} /> Novo material
+        </button>
+      </div>
+
+      {erro && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg p-3">
+          Não foi possível ler o estoque ({erro}). Confira se a migration
+          <code className="mx-1 font-mono">20261122_gestao_clinica.sql</code> foi rodada.
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-[11px] font-bold uppercase text-slate-400">Materiais ativos</div>
+          <div className="text-xl font-extrabold text-slate-800">{itens.filter((i) => i.ativo).length}</div>
+        </div>
+        <button type="button" onClick={() => setSoAbaixo((v) => !v)}
+          className={`text-left bg-white border rounded-xl p-4 ${abaixoDoMinimo.length ? 'border-amber-300' : 'border-slate-200'} ${soAbaixo ? 'ring-2 ring-amber-400' : ''}`}>
+          <div className="text-[11px] font-bold uppercase text-amber-600">Abaixo do mínimo</div>
+          <div className="text-xl font-extrabold text-amber-700">{abaixoDoMinimo.length}</div>
+          <div className="text-[11px] text-slate-500">{soAbaixo ? 'Mostrando só estes (clique para ver todos)' : 'Clique para filtrar'}</div>
+        </button>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-[11px] font-bold uppercase text-slate-400">Valor em estoque (custo)</div>
+          <div className="text-xl font-extrabold text-slate-800">{moeda(valorEmEstoque)}</div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+          <input className={`${inputCls} pl-9`} placeholder="Buscar material, categoria ou fornecedor..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+          <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativos
+        </label>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[10px]">
+            <tr>
+              <th className="text-left px-4 py-2.5">Material</th>
+              <th className="text-left px-4 py-2.5">Fornecedor</th>
+              <th className="text-right px-4 py-2.5">Saldo</th>
+              <th className="text-right px-4 py-2.5">Mínimo</th>
+              <th className="text-right px-4 py-2.5">Custo un.</th>
+              <th className="px-4 py-2.5" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {carregando ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-400">Carregando...</td></tr>
+            ) : visiveis.length === 0 ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-400">Nenhum material encontrado.</td></tr>
+            ) : (
+              visiveis.map((i) => {
+                const baixo = Number(i.quantidade_minima) > 0 && Number(i.quantidade) <= Number(i.quantidade_minima);
+                const venc = vencendo(i.validade);
+                return (
+                  <tr key={i.id} className={i.ativo ? '' : 'opacity-50'}>
+                    <td className="px-4 py-2.5">
+                      <div className="font-bold text-slate-800">{i.nome}</div>
+                      <div className="text-slate-500 flex flex-wrap gap-1.5 items-center">
+                        {i.categoria}
+                        {venc && (
+                          <span className={`font-bold px-1.5 rounded ${venc === 'vencido' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>
+                            {venc === 'vencido' ? 'Vencido' : 'Vence'} {new Date(i.validade + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">{i.fornecedor || '—'}</td>
+                    <td className={`px-4 py-2.5 text-right font-extrabold ${baixo ? 'text-amber-700' : 'text-slate-800'}`}>
+                      {baixo && <AlertTriangle size={12} className="inline mr-1 -mt-0.5" />}
+                      {fmtQtd(i.quantidade)} {i.unidade}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-slate-600">{fmtQtd(i.quantidade_minima)}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-600">{i.custo_unitario != null ? moeda(i.custo_unitario) : '—'}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <button type="button" title="Entrada" onClick={() => setMovimento({ item: i, tipo: 'ENTRADA' })} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"><ArrowDownCircle size={15} /></button>
+                      <button type="button" title="Saída / uso" onClick={() => setMovimento({ item: i, tipo: 'SAIDA' })} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><ArrowUpCircle size={15} /></button>
+                      <button type="button" title="Ajustar saldo (inventário)" onClick={() => setMovimento({ item: i, tipo: 'AJUSTE' })} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><SlidersHorizontal size={15} /></button>
+                      <button type="button" title="Histórico" onClick={() => setHistorico(i)} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><History size={15} /></button>
+                      <button type="button" title="Editar" onClick={() => setFormItem({ ...i })} className="p-1.5 text-slate-500 hover:text-marca-700 rounded"><Pencil size={14} /></button>
+                      <button type="button" title="Excluir" onClick={() => excluirItem(i)} className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={14} /></button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {formItem && (
+        <Modal titulo={formItem.id ? 'Editar material' : 'Novo material'} onFechar={() => setFormItem(null)}>
+          <form onSubmit={salvarItem} className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className={labelCls}>Nome *</label>
+                <input required className={inputCls} value={formItem.nome} onChange={(e) => setFormItem({ ...formItem, nome: e.target.value })} />
+              </div>
+              <div>
+                <label className={labelCls}>Categoria</label>
+                <select className={inputCls} value={formItem.categoria ?? ''} onChange={(e) => setFormItem({ ...formItem, categoria: e.target.value })}>
+                  {CATEGORIAS.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Unidade</label>
+                <select className={inputCls} value={formItem.unidade} onChange={(e) => setFormItem({ ...formItem, unidade: e.target.value })}>
+                  {UNIDADES.map((u) => <option key={u}>{u}</option>)}
+                </select>
+              </div>
+              {!formItem.id && (
+                <div>
+                  <label className={labelCls}>Saldo inicial</label>
+                  <input type="number" min={0} step="0.01" className={inputCls} value={formItem.quantidadeInicial ?? 0}
+                    onChange={(e) => setFormItem({ ...formItem, quantidadeInicial: Number(e.target.value) })} />
+                </div>
+              )}
+              <div>
+                <label className={labelCls}>Estoque mínimo</label>
+                <input type="number" min={0} step="0.01" className={inputCls} value={formItem.quantidade_minima}
+                  onChange={(e) => setFormItem({ ...formItem, quantidade_minima: Number(e.target.value) })} />
+              </div>
+              <div>
+                <label className={labelCls}>Custo unitário (R$)</label>
+                <input type="number" min={0} step="0.01" className={inputCls} value={formItem.custo_unitario ?? ''}
+                  onChange={(e) => setFormItem({ ...formItem, custo_unitario: e.target.value ? Number(e.target.value) : null })} />
+              </div>
+              <div>
+                <label className={labelCls}>Validade</label>
+                <input type="date" className={inputCls} value={formItem.validade ?? ''}
+                  onChange={(e) => setFormItem({ ...formItem, validade: e.target.value || null })} />
+              </div>
+              <div className="col-span-2">
+                <label className={labelCls}>Fornecedor</label>
+                <input className={inputCls} value={formItem.fornecedor ?? ''} onChange={(e) => setFormItem({ ...formItem, fornecedor: e.target.value })} />
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+              <input type="checkbox" checked={formItem.ativo} onChange={(e) => setFormItem({ ...formItem, ativo: e.target.checked })} /> Ativo
+            </label>
+            <button type="submit" className="w-full bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-xs font-bold">Salvar</button>
+          </form>
+        </Modal>
+      )}
+
+      {movimento && (
+        <ModalMovimento
+          item={movimento.item}
+          tipo={movimento.tipo}
+          onFechar={() => setMovimento(null)}
+          onSalvo={() => {
+            setMovimento(null);
+            recarregar();
+          }}
+        />
+      )}
+
+      {historico && <ModalHistorico item={historico} onFechar={() => setHistorico(null)} />}
+    </div>
+  );
+}
+
+function Modal({ titulo, onFechar, children }: { titulo: string; onFechar: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b">
+          <h2 className="font-bold text-slate-800 text-sm">{titulo}</h2>
+          <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700"><X size={18} /></button>
+        </div>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const TITULO_MOVIMENTO: Record<EstoqueMovimento['tipo'], string> = {
+  ENTRADA: 'Entrada de material',
+  SAIDA: 'Saída / uso de material',
+  AJUSTE: 'Ajuste de saldo (inventário)',
+};
+
+function ModalMovimento({ item, tipo, onFechar, onSalvo }: { item: EstoqueItem; tipo: EstoqueMovimento['tipo']; onFechar: () => void; onSalvo: () => void }) {
+  const [quantidade, setQuantidade] = useState(tipo === 'AJUSTE' ? String(item.quantidade) : '');
+  const [motivo, setMotivo] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const qtd = Number(quantidade.replace(',', '.')) || 0;
+  const saldoFinal = tipo === 'ENTRADA' ? Number(item.quantidade) + qtd : tipo === 'SAIDA' ? Number(item.quantidade) - qtd : qtd;
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (tipo !== 'AJUSTE' && qtd <= 0) return;
+    if (tipo === 'SAIDA' && saldoFinal < 0 && !confirm('A saída deixa o saldo negativo. Registrar mesmo assim?')) return;
+    setSalvando(true);
+    const { error } = await supabase.from('estoque_movimentos').insert({
+      item_id: item.id,
+      tipo,
+      quantidade: qtd,
+      motivo: motivo.trim() || null,
+      criado_por: await emailUsuarioAtual(),
+    });
+    setSalvando(false);
+    if (error) return alert('Erro ao registrar: ' + error.message);
+    onSalvo();
+  }
+
+  return (
+    <Modal titulo={`${TITULO_MOVIMENTO[tipo]} — ${item.nome}`} onFechar={onFechar}>
+      <form onSubmit={salvar} className="space-y-3">
+        <p className="text-xs text-slate-500">Saldo atual: <strong>{fmtQtd(item.quantidade)} {item.unidade}</strong></p>
+        <div>
+          <label className={labelCls}>{tipo === 'AJUSTE' ? `Saldo contado (${item.unidade})` : `Quantidade (${item.unidade})`}</label>
+          <input autoFocus required type="number" min={0} step="0.01" className={inputCls} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+        </div>
+        <div>
+          <label className={labelCls}>{tipo === 'ENTRADA' ? 'Nota fiscal / fornecedor (opcional)' : 'Motivo (opcional)'}</label>
+          <input className={inputCls} value={motivo} onChange={(e) => setMotivo(e.target.value)}
+            placeholder={tipo === 'SAIDA' ? 'Ex.: uso em atendimento, vencido, quebra...' : ''} />
+        </div>
+        <p className="text-xs text-slate-600">Saldo após o registro: <strong className={saldoFinal < 0 ? 'text-rose-700' : ''}>{fmtQtd(saldoFinal)} {item.unidade}</strong></p>
+        <button type="submit" disabled={salvando} className="w-full bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-xs font-bold disabled:opacity-50">
+          {salvando ? 'Registrando...' : 'Registrar'}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+function ModalHistorico({ item, onFechar }: { item: EstoqueItem; onFechar: () => void }) {
+  const [movs, setMovs] = useState<EstoqueMovimento[] | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    supabase
+      .from('estoque_movimentos')
+      .select('*')
+      .eq('item_id', item.id)
+      .order('criado_em', { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (ativo) setMovs((data as EstoqueMovimento[]) ?? []);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [item.id]);
+
+  return (
+    <Modal titulo={`Histórico — ${item.nome}`} onFechar={onFechar}>
+      {!movs ? (
+        <p className="text-xs text-slate-400">Carregando...</p>
+      ) : movs.length === 0 ? (
+        <p className="text-xs text-slate-400">Nenhuma movimentação.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100 text-xs">
+          {movs.map((m) => (
+            <li key={m.id} className="py-2 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-bold text-slate-700">
+                  {m.tipo === 'ENTRADA' ? '+ ' : m.tipo === 'SAIDA' ? '− ' : '= '}
+                  {fmtQtd(m.quantidade)} {item.unidade}
+                  <span className="ml-2 font-normal text-slate-500">{m.tipo === 'AJUSTE' ? 'Ajuste' : m.tipo === 'ENTRADA' ? 'Entrada' : 'Saída'}</span>
+                </div>
+                {m.motivo && <div className="text-slate-600">{m.motivo}</div>}
+              </div>
+              <div className="text-right text-slate-400 shrink-0">
+                {new Date(m.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                {m.criado_por && <div>{m.criado_por}</div>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
+}

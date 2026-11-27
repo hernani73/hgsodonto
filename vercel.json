@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/resumo-diario",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/lembretes",
+      "schedule": "0 12 * * *"
+    }
+  ]
+}

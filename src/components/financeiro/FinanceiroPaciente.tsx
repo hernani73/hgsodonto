@@ -1,0 +1,385 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { supabase } from '@/lib/supabase';
+import { formatarDataISO } from '@/lib/agenda';
+import { OdontogramaRegistro } from '@/types/database';
+import {
+  DollarSign,
+  Plus,
+  Trash2,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Wallet,
+  Calendar,
+} from 'lucide-react';
+
+interface Pagamento {
+  id: string;
+  paciente_id: string;
+  data_pagamento: string;
+  valor: number;
+  forma_pagamento: string;
+  parcelas: number;
+  observacao?: string | null;
+}
+
+interface FinanceiroPacienteProps {
+  pacienteId: string;
+  registrosOdontograma: OdontogramaRegistro[];
+  /** Avisa o prontuário (alerta de débito) quando um pagamento entra ou sai. */
+  onPagamentosAlterados?: () => void;
+}
+
+const FORMAS_PAGAMENTO = [
+  'PIX',
+  'Cartão de Crédito',
+  'Cartão de Débito',
+  'Dinheiro',
+  'Transferência Bancária',
+  'Boleto / Carnê',
+];
+
+export function FinanceiroPaciente({
+  pacienteId,
+  registrosOdontograma,
+  onPagamentosAlterados,
+}: FinanceiroPacienteProps) {
+  const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  const [dataPagamento, setDataPagamento] = useState(() =>
+    formatarDataISO(new Date())
+  );
+  const [valor, setValor] = useState('');
+  const [formaPagamento, setFormaPagamento] = useState('PIX');
+  const [parcelas, setParcelas] = useState(1);
+  const [observacao, setObservacao] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  function buscarPagamentos(id: string) {
+    return supabase
+      .from('paciente_pagamentos')
+      .select('*')
+      .eq('paciente_id', id)
+      .order('data_pagamento', { ascending: false });
+  }
+
+  // Recarrega após registrar ou excluir um pagamento.
+  async function carregarPagamentos() {
+    setCarregando(true);
+    const { data, error } = await buscarPagamentos(pacienteId);
+    if (!error && data) setPagamentos(data as Pagamento[]);
+    setCarregando(false);
+  }
+
+  useEffect(() => {
+    if (!pacienteId) return;
+    let ativo = true;
+    buscarPagamentos(pacienteId).then(({ data, error }) => {
+      if (!ativo) return;
+      if (!error && data) setPagamentos(data as Pagamento[]);
+      setCarregando(false);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [pacienteId]);
+  const totalAvaliado = useMemo(() => {
+    return registrosOdontograma
+      .filter((r) => r.status === 'PLANEJADO' || r.status === 'REALIZADO')
+      .reduce((acc, item) => acc + Number(item.valor || 0), 0);
+  }, [registrosOdontograma]);
+
+  const totalPago = useMemo(() => {
+    return pagamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+  }, [pagamentos]);
+
+  const saldoRestante = useMemo(() => {
+    return Math.max(0, totalAvaliado - totalPago);
+  }, [totalAvaliado, totalPago]);
+
+  async function handleRegistrarPagamento(e: React.FormEvent) {
+    e.preventDefault();
+    const valorNumerico = parseFloat(valor.replace(',', '.'));
+    if (!valorNumerico || valorNumerico <= 0) return;
+
+    setSalvando(true);
+    const { error } = await supabase.from('paciente_pagamentos').insert([
+      {
+        paciente_id: pacienteId,
+        data_pagamento: dataPagamento,
+        valor: valorNumerico,
+        forma_pagamento: formaPagamento,
+        parcelas: formaPagamento === 'Cartão de Crédito' ? parcelas : 1,
+        observacao: observacao.trim() || null,
+      },
+    ]);
+
+    setSalvando(false);
+
+    if (error) {
+      alert('Erro ao registrar pagamento: ' + error.message);
+      return;
+    }
+
+    setValor('');
+    setParcelas(1);
+    setObservacao('');
+    carregarPagamentos();
+    onPagamentosAlterados?.();
+  }
+
+  async function handleExcluirPagamento(id: string) {
+    const { error } = await supabase.from('paciente_pagamentos').delete().eq('id', id);
+    if (!error) {
+      carregarPagamentos();
+      onPagamentosAlterados?.();
+    }
+  }
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Total Avaliado (Orçamento)
+            </span>
+            <div className="text-2xl font-extrabold text-slate-800 mt-1">
+              R$ {totalAvaliado.toFixed(2)}
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Soma dos itens A Realizar e Realizados
+            </span>
+          </div>
+          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+            <Wallet size={24} />
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-emerald-200 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+              Total Já Pago
+            </span>
+            <div className="text-2xl font-extrabold text-emerald-700 mt-1">
+              R$ {totalPago.toFixed(2)}
+            </div>
+            <span className="text-[11px] text-emerald-600">
+              {pagamentos.length} recebimento(s) registrado(s)
+            </span>
+          </div>
+          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+            <CheckCircle2 size={24} />
+          </div>
+        </div>
+
+        <div
+          className={`bg-white p-5 rounded-xl border shadow-xs flex items-center justify-between ${
+            saldoRestante > 0 ? 'border-amber-200' : 'border-slate-200'
+          }`}
+        >
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+              Saldo a Receber
+            </span>
+            <div
+              className={`text-2xl font-extrabold mt-1 ${
+                saldoRestante > 0 ? 'text-amber-700' : 'text-slate-600'
+              }`}
+            >
+              R$ {saldoRestante.toFixed(2)}
+            </div>
+            <span className="text-[11px] text-slate-500">
+              {saldoRestante === 0 && totalAvaliado > 0
+                ? 'Orçamento quitado ✓'
+                : 'Diferença entre avaliado e pago'}
+            </span>
+          </div>
+          <div
+            className={`p-3 rounded-xl ${
+              saldoRestante > 0
+                ? 'bg-amber-50 text-amber-600'
+                : 'bg-slate-100 text-slate-500'
+            }`}
+          >
+            <AlertCircle size={24} />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs h-fit">
+          <h3 className="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
+            <CreditCard size={16} className="text-marca-600" />
+            Registrar Novo Pagamento
+          </h3>
+          <p className="text-xs text-slate-500 mb-4">
+            Lance entradas avulsas, sinais ou parcelas pagas pelo paciente.
+          </p>
+
+          <form onSubmit={handleRegistrarPagamento} className="space-y-3.5">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">Valor Pago (R$)</label>
+                {saldoRestante > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setValor(saldoRestante.toFixed(2))}
+                    className="text-[11px] font-bold text-marca-700 hover:underline"
+                  >
+                    Quitar saldo (R$ {saldoRestante.toFixed(2)})
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <DollarSign size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0,00"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg pl-8 pr-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Forma de Pagamento
+                </label>
+                <select
+                  value={formaPagamento}
+                  onChange={(e) => setFormaPagamento(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-marca-500"
+                >
+                  {FORMAS_PAGAMENTO.map((forma) => (
+                    <option key={forma} value={forma}>
+                      {forma}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Data</label>
+                <div className="relative">
+                  <Calendar size={13} className="absolute left-2.5 top-2.5 text-slate-400" />
+                  <input
+                    type="date"
+                    required
+                    value={dataPagamento}
+                    onChange={(e) => setDataPagamento(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg pl-8 pr-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-marca-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {formaPagamento === 'Cartão de Crédito' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Número de Parcelas
+                </label>
+                <select
+                  value={parcelas}
+                  onChange={(e) => setParcelas(Number(e.target.value))}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-marca-500"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n}x {valor ? `(R$ ${(parseFloat(valor) / n).toFixed(2)}/mês)` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Observação (opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Entrada referente ao canal do dente 16..."
+                value={observacao}
+                onChange={(e) => setObservacao(e.target.value)}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-marca-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={salvando}
+              className="w-full flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-xs font-bold transition disabled:opacity-50"
+            >
+              <Plus size={15} /> {salvando ? 'Registrando...' : 'Lançar Pagamento'}
+            </button>
+          </form>
+        </div>
+        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 border-b bg-slate-50 flex items-center justify-between">
+            <span className="font-bold text-sm text-slate-800">
+              Histórico de Pagamentos Recebidos ({pagamentos.length})
+            </span>
+          </div>
+
+          {carregando ? (
+            <div className="p-8 text-center text-sm text-slate-400">
+              Carregando histórico financeiro...
+            </div>
+          ) : pagamentos.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-400">
+              Nenhum pagamento registrado para este paciente ainda.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {pagamentos.map((pag) => (
+                <div
+                  key={pag.id}
+                  className="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 hover:bg-slate-50"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 bg-marca-100 text-marca-800 text-xs font-bold rounded">
+                        {pag.forma_pagamento}
+                        {pag.forma_pagamento === 'Cartão de Crédito' && pag.parcelas > 1
+                          ? ` (${pag.parcelas}x)`
+                          : ''}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {new Date(pag.data_pagamento + 'T12:00:00').toLocaleDateString('pt-BR')}
+                      </span>
+                    </div>
+                    {pag.observacao && (
+                      <div className="text-xs text-slate-600">{pag.observacao}</div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3 ml-auto">
+                    <span className="text-sm font-extrabold text-emerald-700">
+                      + R$ {Number(pag.valor).toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleExcluirPagamento(pag.id)}
+                      title="Excluir lançamento"
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

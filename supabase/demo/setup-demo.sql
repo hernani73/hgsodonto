@@ -1,0 +1,1344 @@
+-- GERADO por supabase/demo/montar-sql.sh — não edite à mão.
+-- Rode SÓ em um projeto novo do Supabase criado para a demonstração.
+
+-- ===== 00_base.sql =====
+-- Demonstração: tabelas-base do gerenciador.
+-- No banco original estas tabelas foram criadas pelo painel do Supabase, antes das
+-- migrations. Aqui elas são recriadas com a mesma estrutura, para que um projeto
+-- novo do Supabase rode o sistema inteiro. Depois vêm as migrations normais.
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS public.pacientes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome varchar NOT NULL,
+  cpf varchar,
+  telefone varchar,
+  endereco text,
+  profissao text,
+  data_nascimento date,
+  alergias text,
+  criado_em timestamptz DEFAULT now(),
+  foto_url text,
+  email text,
+  convenio text,
+  area_interesse text,
+  observacoes_site text,
+  consentimento_lgpd boolean NOT NULL DEFAULT false,
+  consentimento_em timestamptz,
+  origem text NOT NULL DEFAULT 'manual'
+);
+
+CREATE TABLE IF NOT EXISTS public.pacientes_excluidos (
+  cpf_hash text PRIMARY KEY,
+  excluido_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.agendamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  data_consulta date,
+  hora_inicio time,
+  duracao_minutos integer DEFAULT 30,
+  procedimento varchar,
+  dentista varchar DEFAULT 'Dr(a). Principal',
+  status varchar DEFAULT 'AGENDADO',
+  observacoes text,
+  criado_em timestamptz DEFAULT now(),
+  categoria text DEFAULT 'paciente',
+  motivo text,
+  assunto text,
+  fone_1 text,
+  fone_2 text,
+  unidade_sala text,
+  duracao_min integer DEFAULT 30,
+  cor text DEFAULT '#facc15',
+  data date,
+  paciente_nome text,
+  prestador text DEFAULT 'Dr. Hernani',
+  unidade text DEFAULT 'Clínica Principal'
+);
+CREATE INDEX IF NOT EXISTS agendamentos_data ON public.agendamentos (data);
+
+CREATE TABLE IF NOT EXISTS public.odontograma_registros (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  numero_dente integer NOT NULL,
+  face text,
+  procedimento text NOT NULL,
+  status text DEFAULT 'PLANEJADO',
+  valor numeric,
+  criado_em timestamptz DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS odontograma_registros_paciente ON public.odontograma_registros (paciente_id);
+
+CREATE TABLE IF NOT EXISTS public.financeiro_lancamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  tipo varchar NOT NULL,
+  categoria varchar NOT NULL,
+  descricao varchar NOT NULL,
+  valor numeric NOT NULL,
+  forma_pagamento varchar DEFAULT 'PIX',
+  status varchar DEFAULT 'PAGO',
+  data_vencimento date DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE IF NOT EXISTS public.paciente_pagamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid NOT NULL REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  data_pagamento date NOT NULL DEFAULT CURRENT_DATE,
+  valor numeric NOT NULL,
+  forma_pagamento text NOT NULL,
+  parcelas integer DEFAULT 1,
+  observacao text
+);
+
+CREATE TABLE IF NOT EXISTS public.procedimentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  especialidade text NOT NULL,
+  valor numeric NOT NULL DEFAULT 0.00,
+  ativo boolean DEFAULT true,
+  updated_at timestamptz DEFAULT timezone('utc', now())
+);
+
+CREATE TABLE IF NOT EXISTS public.procedimentos_valores (
+  procedimento text PRIMARY KEY,
+  especialidade text NOT NULL,
+  valor numeric NOT NULL DEFAULT 0,
+  atualizado_em timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.exames_idoc (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  titulo varchar NOT NULL,
+  tipo varchar,
+  dente_relacionado integer,
+  url_idoc text,
+  imagem_url text,
+  data_exame date DEFAULT CURRENT_DATE
+);
+
+-- Exclusão completa do paciente (chamada só pelo servidor). As tabelas ligadas ao
+-- paciente apagam em cascata.
+CREATE OR REPLACE FUNCTION public.excluir_paciente(p_id uuid)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  DELETE FROM public.pacientes WHERE id = p_id;
+$$;
+
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
+
+-- Arquivos dos pacientes (privados: a tela gera links temporários).
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('fotos_pacientes', 'fotos_pacientes', false), ('exames', 'exames', false)
+ON CONFLICT (id) DO NOTHING;
+
+COMMIT;
+
+-- ===== 20261120a_acesso_somente_equipe_papeis.sql =====
+-- PARTE 1 de 2: papéis da equipe. Rode esta primeiro, sozinha.
+-- Depois rode 20261120b_acesso_somente_equipe_regras.sql.
+-- Rodar UMA vez no SQL Editor do projeto hgsdental (Supabase → SQL Editor → New query).
+--
+-- Por quê: hoje qualquer usuário logado enxerga todos os dados. Quando o site
+-- souzas-odonto-fisio passar a usar este mesmo banco, pacientes que criarem conta
+-- no site também seriam "usuários logados". A partir daqui, só quem tiver papel
+-- 'admin' ou 'equipe' em public.user_roles acessa os dados do gerenciador.
+--
+-- As definições de app_role, user_roles, has_role e is_staff são as mesmas do site
+-- (souza-integrated-care/drizzle/migrations/0001_*.sql), para os dois sistemas
+-- compartilharem o mesmo controle de papéis.
+
+BEGIN;
+
+-- 1) Papéis -------------------------------------------------------------------
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'app_role' AND typnamespace = 'public'::regnamespace) THEN
+    CREATE TYPE public.app_role AS ENUM ('admin', 'equipe');
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS public.user_roles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role public.app_role NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, role)
+);
+
+GRANT SELECT, INSERT, DELETE ON public.user_roles TO authenticated;
+GRANT ALL ON public.user_roles TO service_role;
+ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = _role)
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_staff(_user_id uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role IN ('admin', 'equipe'))
+$$;
+
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_staff(uuid) TO authenticated;
+
+DROP POLICY IF EXISTS "Usuário vê os próprios papéis" ON public.user_roles;
+DROP POLICY IF EXISTS "Admin vê todos os papéis" ON public.user_roles;
+DROP POLICY IF EXISTS "Admin adiciona papéis" ON public.user_roles;
+DROP POLICY IF EXISTS "Admin remove papéis de outros" ON public.user_roles;
+
+CREATE POLICY "Usuário vê os próprios papéis" ON public.user_roles
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+CREATE POLICY "Admin vê todos os papéis" ON public.user_roles
+  FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "Admin adiciona papéis" ON public.user_roles
+  FOR INSERT TO authenticated WITH CHECK (public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "Admin remove papéis de outros" ON public.user_roles
+  FOR DELETE TO authenticated USING (public.has_role(auth.uid(), 'admin') AND user_id <> auth.uid());
+
+-- Quem já usa o gerenciador hoje vira admin (hoje existe só 1 usuário).
+INSERT INTO public.user_roles (user_id, role)
+SELECT id, 'admin' FROM auth.users
+ON CONFLICT (user_id, role) DO NOTHING;
+
+COMMIT;
+
+-- ===== 20261120b_acesso_somente_equipe_regras.sql =====
+-- PARTE 2 de 2: regras de acesso. Rode só depois da parte 1.
+
+BEGIN;
+
+-- 2) Tabelas do gerenciador: só a equipe -------------------------------------
+-- Apaga as regras antigas (que liberavam para qualquer logado) e cria uma única
+-- regra: lê e escreve quem for da equipe. O servidor (service_role) continua
+-- passando por cima das regras, como hoje.
+
+DO $$
+DECLARE
+  tabela text;
+  pol record;
+BEGIN
+  FOREACH tabela IN ARRAY ARRAY[
+    'pacientes', 'pacientes_excluidos', 'agendamentos', 'odontograma_registros',
+    'paciente_pagamentos', 'financeiro_lancamentos', 'exames_idoc',
+    'exames_idoc_backup_fase1', 'procedimentos', 'procedimentos_valores'
+  ]
+  LOOP
+    IF to_regclass('public.' || tabela) IS NULL THEN
+      RAISE NOTICE 'tabela % não existe, pulando', tabela;
+      CONTINUE;
+    END IF;
+
+    FOR pol IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = tabela LOOP
+      EXECUTE format('DROP POLICY %I ON public.%I', pol.policyname, tabela);
+    END LOOP;
+
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabela);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon', tabela);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_staff(auth.uid())) WITH CHECK (public.is_staff(auth.uid()))',
+      tabela
+    );
+  END LOOP;
+END $$;
+
+-- Exclusão de paciente: só pelo servidor (rota /api/pacientes/[id]).
+DO $$
+DECLARE f regprocedure;
+BEGIN
+  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p
+           WHERE p.proname = 'excluir_paciente' AND p.pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
+  END LOOP;
+END $$;
+
+-- 3) Arquivos (fotos e exames): enviar, trocar e apagar só a equipe -----------
+-- Observação: os buckets estão como "public", então quem tiver o link de um
+-- arquivo ainda consegue abri-lo. Tornar os buckets privados é um passo à parte.
+
+DO $$
+DECLARE pol record;
+BEGIN
+  FOR pol IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND (coalesce(qual, '') || coalesce(with_check, '')) ~ '(fotos_pacientes|exames)'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON storage.objects', pol.policyname);
+  END LOOP;
+END $$;
+
+CREATE POLICY "Equipe lê arquivos do gerenciador" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (bucket_id IN ('fotos_pacientes', 'exames') AND public.is_staff(auth.uid()));
+CREATE POLICY "Equipe envia arquivos do gerenciador" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id IN ('fotos_pacientes', 'exames') AND public.is_staff(auth.uid()));
+CREATE POLICY "Equipe altera arquivos do gerenciador" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id IN ('fotos_pacientes', 'exames') AND public.is_staff(auth.uid()))
+  WITH CHECK (bucket_id IN ('fotos_pacientes', 'exames') AND public.is_staff(auth.uid()));
+CREATE POLICY "Equipe apaga arquivos do gerenciador" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id IN ('fotos_pacientes', 'exames') AND public.is_staff(auth.uid()));
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT u.email, r.role FROM public.user_roles r JOIN auth.users u ON u.id = r.user_id;
+-- SELECT tablename, policyname FROM pg_policies WHERE schemaname IN ('public','storage') ORDER BY 1;
+
+-- ===== 20261120c_fichas_do_site.sql =====
+-- Fichas dos pacientes do site souzas-odonto-fisio, agora no banco do hgsdental.
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, depois das partes a e b.
+--
+-- Mesmo esquema de souza-integrated-care/drizzle/migrations/0000 e 0001
+-- (tabela profiles, regras de acesso e gatilho que cria a ficha no cadastro).
+-- Os papéis (user_roles, has_role, is_staff) já foram criados na parte a.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  nome_completo text,
+  email text,
+  telefone text,
+  cpf text,
+  data_nascimento date,
+  endereco text,
+  cidade text,
+  convenio text,
+  area_interesse text,
+  observacoes text,
+  consentimento_lgpd boolean NOT NULL DEFAULT false,
+  consentimento_em timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+REVOKE ALL ON public.profiles FROM anon;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Paciente vê o próprio cadastro" ON public.profiles;
+DROP POLICY IF EXISTS "Paciente cria o próprio cadastro" ON public.profiles;
+DROP POLICY IF EXISTS "Paciente atualiza o próprio cadastro" ON public.profiles;
+DROP POLICY IF EXISTS "Equipe vê todas as fichas" ON public.profiles;
+DROP POLICY IF EXISTS "Equipe atualiza fichas" ON public.profiles;
+
+CREATE POLICY "Paciente vê o próprio cadastro" ON public.profiles
+  FOR SELECT TO authenticated USING (auth.uid() = id);
+CREATE POLICY "Paciente cria o próprio cadastro" ON public.profiles
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = id);
+CREATE POLICY "Paciente atualiza o próprio cadastro" ON public.profiles
+  FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+CREATE POLICY "Equipe vê todas as fichas" ON public.profiles
+  FOR SELECT TO authenticated USING (public.is_staff(auth.uid()));
+CREATE POLICY "Equipe atualiza fichas" ON public.profiles
+  FOR UPDATE TO authenticated USING (public.is_staff(auth.uid())) WITH CHECK (public.is_staff(auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS profiles_updated_at ON public.profiles;
+CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Cria a ficha vazia quando alguém se cadastra no site (e-mail ou Google).
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  INSERT INTO public.profiles (id, nome_completo, email)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'nome_completo', NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name'),
+    NEW.email
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT policyname FROM pg_policies WHERE tablename = 'profiles';
+-- SELECT tgname FROM pg_trigger WHERE tgname IN ('on_auth_user_created', 'profiles_updated_at');
+
+-- ===== 20261121_vinculo_ficha_site.sql =====
+-- Vínculo entre a ficha do site (public.profiles) e o paciente (public.pacientes).
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, depois das partes a–d.
+-- IMPORTANTE: rode ANTES de publicar a versão nova da rota
+-- /api/pacientes/importar-site, que já usa a coluna site_profile_id.
+--
+-- Por quê: o CPF da ficha é digitado pelo próprio paciente no site e ninguém
+-- confere. Antes, a rota casava ficha e paciente pelo CPF, então quem criasse
+-- uma conta no site com o CPF de outra pessoa sobrescrevia o cadastro dela
+-- (nome, telefone, e-mail, endereço) no gerenciador. Agora o vínculo é pelo id
+-- da ficha, e uma ficha nova com CPF já existente só completa campos vazios.
+
+BEGIN;
+
+ALTER TABLE public.pacientes
+  ADD COLUMN IF NOT EXISTS site_profile_id uuid UNIQUE
+  REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+-- Vincula os pacientes que já vieram do site à ficha de mesmo CPF.
+-- Se mais de uma ficha tiver o mesmo CPF, fica a mais antiga.
+UPDATE public.pacientes pa
+SET site_profile_id = f.id
+FROM (
+  SELECT DISTINCT ON (regexp_replace(cpf, '\D', '', 'g'))
+         id, regexp_replace(cpf, '\D', '', 'g') AS cpf_numeros
+  FROM public.profiles
+  WHERE cpf IS NOT NULL
+  ORDER BY regexp_replace(cpf, '\D', '', 'g'), created_at
+) f
+WHERE pa.origem = 'site'
+  AND pa.site_profile_id IS NULL
+  AND regexp_replace(pa.cpf, '\D', '', 'g') = f.cpf_numeros
+  AND NOT EXISTS (SELECT 1 FROM public.pacientes x WHERE x.site_profile_id = f.id);
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT count(*) FILTER (WHERE site_profile_id IS NOT NULL) AS vinculados,
+--        count(*) FILTER (WHERE origem = 'site') AS do_site
+-- FROM public.pacientes;
+
+-- ===== 20261122_gestao_clinica.sql =====
+-- Gestão clínica: profissionais, convênios, anamnese, orçamentos, confirmação
+-- de consultas, comissões e estoque.
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, depois de 20261121.
+-- IMPORTANTE: rode ANTES de publicar a versão do gerenciador que usa estas
+-- tabelas (telas Painel, Cadastros, Estoque, Comissões e abas Anamnese/Orçamentos).
+-- Pré-requisito: função public.is_staff (migration 20261120a).
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1) Profissionais --------------------------------------------------------------
+-- "nome" é o que aparece na agenda (agendamentos.prestador guarda esse texto).
+CREATE TABLE IF NOT EXISTS public.profissionais (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL UNIQUE,
+  nome_completo text,
+  cro text,
+  especialidade text,
+  telefone text,
+  email text,
+  cor text NOT NULL DEFAULT '#facc15',
+  percentual_comissao numeric(5,2) NOT NULL DEFAULT 0
+    CHECK (percentual_comissao >= 0 AND percentual_comissao <= 100),
+  padrao boolean NOT NULL DEFAULT false,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+-- No máximo um profissional padrão (recebe os procedimentos sem profissional).
+CREATE UNIQUE INDEX IF NOT EXISTS profissionais_um_padrao
+  ON public.profissionais (padrao) WHERE padrao;
+
+INSERT INTO public.profissionais (nome, nome_completo, cor, padrao)
+VALUES ('Dr. Hernani', 'Hernani Godinho de Souza', '#facc15', true)
+ON CONFLICT (nome) DO NOTHING;
+
+-- 2) Convênios -----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.convenios (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL UNIQUE,
+  registro_ans text,
+  telefone text,
+  email text,
+  desconto_percentual numeric(5,2) NOT NULL DEFAULT 0
+    CHECK (desconto_percentual >= 0 AND desconto_percentual <= 100),
+  prazo_recebimento_dias integer,
+  observacoes text,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.pacientes
+  ADD COLUMN IF NOT EXISTS convenio_id uuid REFERENCES public.convenios(id) ON DELETE SET NULL;
+
+-- 3) Anamnese ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.anamnese_perguntas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  texto text NOT NULL,
+  -- SIM_NAO: resposta Sim/Não com detalhe opcional; TEXTO: resposta livre.
+  tipo text NOT NULL DEFAULT 'SIM_NAO' CHECK (tipo IN ('SIM_NAO', 'TEXTO')),
+  -- Resposta "Sim" (ou texto preenchido) vira alerta clínico no prontuário.
+  gera_alerta boolean NOT NULL DEFAULT false,
+  ordem integer NOT NULL DEFAULT 0,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.anamnese_perguntas (texto, tipo, gera_alerta, ordem)
+SELECT v.texto, v.tipo, v.gera_alerta, v.ordem
+FROM (VALUES
+  ('Está em tratamento médico atualmente?', 'SIM_NAO', false, 10),
+  ('Toma algum medicamento de uso contínuo? Quais?', 'SIM_NAO', true, 20),
+  ('Tem alergia a algum medicamento, anestésico ou látex?', 'SIM_NAO', true, 30),
+  ('Tem pressão alta (hipertensão)?', 'SIM_NAO', true, 40),
+  ('Tem diabetes?', 'SIM_NAO', true, 50),
+  ('Tem problema cardíaco ou usa marca-passo?', 'SIM_NAO', true, 60),
+  ('Usa anticoagulante ou tem problema de coagulação/sangramento?', 'SIM_NAO', true, 70),
+  ('Tem ou teve hepatite, HIV ou outra doença infecciosa?', 'SIM_NAO', true, 80),
+  ('Tem asma, bronquite ou outro problema respiratório?', 'SIM_NAO', true, 90),
+  ('Já teve reação ruim com anestesia odontológica?', 'SIM_NAO', true, 100),
+  ('Usa ou já usou bisfosfonatos (medicamento para osteoporose)?', 'SIM_NAO', true, 110),
+  ('Está grávida ou amamentando?', 'SIM_NAO', true, 120),
+  ('É fumante?', 'SIM_NAO', false, 130),
+  ('Sente dor ou sensibilidade nos dentes atualmente?', 'SIM_NAO', false, 140),
+  ('Range ou aperta os dentes (bruxismo)?', 'SIM_NAO', false, 150),
+  ('Outras informações de saúde importantes', 'TEXTO', true, 160)
+) AS v(texto, tipo, gera_alerta, ordem)
+WHERE NOT EXISTS (SELECT 1 FROM public.anamnese_perguntas);
+
+-- Uma anamnese (a vigente) por paciente. As respostas guardam também o texto da
+-- pergunta, para continuarem legíveis se a pergunta for alterada depois.
+-- respostas: [{ pergunta_id, pergunta, tipo, gera_alerta, resposta, detalhe }]
+CREATE TABLE IF NOT EXISTS public.anamneses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid NOT NULL UNIQUE REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  respostas jsonb NOT NULL DEFAULT '[]'::jsonb,
+  observacoes text,
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por text
+);
+
+-- 4) Orçamentos ----------------------------------------------------------------
+-- itens: [{ registro_id, procedimento, dente, face, valor }]
+CREATE TABLE IF NOT EXISTS public.orcamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  numero bigint GENERATED BY DEFAULT AS IDENTITY UNIQUE,
+  paciente_id uuid NOT NULL REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  profissional_id uuid REFERENCES public.profissionais(id) ON DELETE SET NULL,
+  tipo text NOT NULL DEFAULT 'PARTICULAR' CHECK (tipo IN ('PARTICULAR', 'CONVENIO')),
+  convenio_id uuid REFERENCES public.convenios(id) ON DELETE SET NULL,
+  itens jsonb NOT NULL DEFAULT '[]'::jsonb,
+  subtotal numeric(12,2) NOT NULL DEFAULT 0,
+  desconto numeric(12,2) NOT NULL DEFAULT 0,
+  total numeric(12,2) NOT NULL DEFAULT 0,
+  entrada numeric(12,2) NOT NULL DEFAULT 0,
+  parcelas integer NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 48),
+  forma_pagamento text,
+  validade date,
+  observacoes text,
+  status text NOT NULL DEFAULT 'RASCUNHO'
+    CHECK (status IN ('RASCUNHO', 'ENVIADO', 'APROVADO', 'RECUSADO')),
+  -- Link público (/orcamento/<token>) para o paciente ver e aprovar.
+  token uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  enviado_em timestamptz,
+  aprovado_em timestamptz,
+  aprovado_pelo_paciente boolean NOT NULL DEFAULT false,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS orcamentos_paciente ON public.orcamentos (paciente_id);
+
+-- 5) Confirmação de consultas --------------------------------------------------
+ALTER TABLE public.agendamentos
+  ADD COLUMN IF NOT EXISTS confirmacao_token uuid NOT NULL DEFAULT gen_random_uuid(),
+  ADD COLUMN IF NOT EXISTS lembrete_enviado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS lembrete_canal text,
+  ADD COLUMN IF NOT EXISTS confirmado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS confirmado_por text;
+CREATE UNIQUE INDEX IF NOT EXISTS agendamentos_confirmacao_token
+  ON public.agendamentos (confirmacao_token);
+
+-- Novo status DESMARCADO (paciente desmarcou pelo link). Se a coluna status
+-- tiver uma regra CHECK antiga, ela é trocada por uma que inclui o novo valor.
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.agendamentos'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%status%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.agendamentos DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+ALTER TABLE public.agendamentos ADD CONSTRAINT agendamentos_status_check
+  CHECK (status IN ('AGENDADO', 'CONFIRMADO', 'ATENDIDO', 'FALTOU', 'DESMARCADO')) NOT VALID;
+
+-- 6) Profissional e data de realização nos procedimentos ----------------------
+ALTER TABLE public.odontograma_registros
+  ADD COLUMN IF NOT EXISTS profissional_id uuid REFERENCES public.profissionais(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS realizado_em timestamptz;
+
+-- Data que os prontuários importados do Easy Dental trazem no texto
+-- ("... (11/05/2026 15:58 - Fulano)"). Devolve NULL se não houver ou for inválida.
+CREATE OR REPLACE FUNCTION public.odontograma_data_do_texto(texto text)
+RETURNS timestamptz LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE trecho text := substring(texto FROM '\((\d{2}/\d{2}/\d{4})');
+BEGIN
+  IF trecho IS NULL THEN RETURN NULL; END IF;
+  RETURN to_date(trecho, 'DD/MM/YYYY') + interval '12 hours';
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END $$;
+
+-- Marca a data em que o procedimento passou a REALIZADO (base das comissões),
+-- seja qual for a tela que alterou o status.
+CREATE OR REPLACE FUNCTION public.odontograma_marcar_realizado()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status = 'REALIZADO' THEN
+    IF TG_OP = 'UPDATE' AND OLD.status = 'REALIZADO' THEN
+      NEW.realizado_em := coalesce(NEW.realizado_em, OLD.realizado_em);
+    ELSE
+      NEW.realizado_em := coalesce(
+        NEW.realizado_em, public.odontograma_data_do_texto(NEW.procedimento), now()
+      );
+    END IF;
+  ELSE
+    NEW.realizado_em := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS odontograma_marcar_realizado ON public.odontograma_registros;
+CREATE TRIGGER odontograma_marcar_realizado
+  BEFORE INSERT OR UPDATE OF status ON public.odontograma_registros
+  FOR EACH ROW EXECUTE FUNCTION public.odontograma_marcar_realizado();
+
+-- Procedimentos já realizados: usa a data do texto importado do Easy Dental
+-- ("... (11/05/2026 15:58 - Fulano)") ou, sem ela, a data de criação.
+UPDATE public.odontograma_registros
+SET realizado_em = coalesce(public.odontograma_data_do_texto(procedimento), criado_em)
+WHERE status = 'REALIZADO' AND realizado_em IS NULL;
+
+-- 7) Comissões pagas -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.comissoes_pagamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profissional_id uuid NOT NULL REFERENCES public.profissionais(id) ON DELETE CASCADE,
+  periodo_inicio date NOT NULL,
+  periodo_fim date NOT NULL,
+  valor_base numeric(12,2) NOT NULL,
+  percentual numeric(5,2) NOT NULL,
+  valor numeric(12,2) NOT NULL,
+  pago_em date NOT NULL DEFAULT current_date,
+  financeiro_lancamento_id uuid,
+  observacao text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+-- 8) Estoque -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.estoque_itens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  categoria text,
+  unidade text NOT NULL DEFAULT 'un',
+  quantidade numeric(12,2) NOT NULL DEFAULT 0,
+  quantidade_minima numeric(12,2) NOT NULL DEFAULT 0,
+  custo_unitario numeric(12,2),
+  fornecedor text,
+  validade date,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.estoque_movimentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id uuid NOT NULL REFERENCES public.estoque_itens(id) ON DELETE CASCADE,
+  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'AJUSTE')),
+  -- ENTRADA/SAIDA: quantidade movimentada (positiva). AJUSTE: novo saldo.
+  quantidade numeric(12,2) NOT NULL CHECK (quantidade >= 0),
+  motivo text,
+  criado_por text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS estoque_movimentos_item ON public.estoque_movimentos (item_id, criado_em DESC);
+
+-- O saldo do item é atualizado pelo próprio banco a cada movimento.
+CREATE OR REPLACE FUNCTION public.estoque_aplicar_movimento()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE public.estoque_itens
+  SET quantidade = CASE NEW.tipo
+    WHEN 'ENTRADA' THEN quantidade + NEW.quantidade
+    WHEN 'SAIDA' THEN quantidade - NEW.quantidade
+    ELSE NEW.quantidade
+  END
+  WHERE id = NEW.item_id;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS estoque_aplicar_movimento ON public.estoque_movimentos;
+CREATE TRIGGER estoque_aplicar_movimento
+  AFTER INSERT ON public.estoque_movimentos
+  FOR EACH ROW EXECUTE FUNCTION public.estoque_aplicar_movimento();
+
+-- 9) Regras de acesso: só a equipe ---------------------------------------------
+-- As páginas públicas (confirmação de consulta e orçamento) passam pelas rotas
+-- do servidor com service_role e o token; o navegador anônimo não lê nada.
+DO $$
+DECLARE tabela text;
+BEGIN
+  FOREACH tabela IN ARRAY ARRAY[
+    'profissionais', 'convenios', 'anamnese_perguntas', 'anamneses', 'orcamentos',
+    'comissoes_pagamentos', 'estoque_itens', 'estoque_movimentos'
+  ]
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabela);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon', tabela);
+    EXECUTE format('DROP POLICY IF EXISTS "Somente equipe" ON public.%I', tabela);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_staff(auth.uid())) WITH CHECK (public.is_staff(auth.uid()))',
+      tabela
+    );
+  END LOOP;
+END $$;
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT nome, padrao FROM public.profissionais;
+-- SELECT count(*) FROM public.anamnese_perguntas;
+-- SELECT count(*) FILTER (WHERE realizado_em IS NOT NULL) FROM public.odontograma_registros WHERE status = 'REALIZADO';
+
+-- ===== 20261123_relatorios_caixa.sql =====
+
+BEGIN;
+
+ALTER TABLE public.paciente_pagamentos
+  ADD COLUMN IF NOT EXISTS criado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS criado_por text;
+ALTER TABLE public.paciente_pagamentos ALTER COLUMN criado_em SET DEFAULT now();
+
+ALTER TABLE public.financeiro_lancamentos
+  ADD COLUMN IF NOT EXISTS criado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS criado_por text,
+  ADD COLUMN IF NOT EXISTS baixado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS baixado_por text;
+ALTER TABLE public.financeiro_lancamentos ALTER COLUMN criado_em SET DEFAULT now();
+
+CREATE OR REPLACE FUNCTION public.usuario_atual_email()
+RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT nullif(auth.jwt() ->> 'email', '')
+$$;
+
+CREATE OR REPLACE FUNCTION public.caixa_registrar_autor()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.criado_em := now();
+    NEW.criado_por := coalesce(public.usuario_atual_email(), NEW.criado_por, 'sistema');
+  END IF;
+
+  IF TG_TABLE_NAME = 'financeiro_lancamentos' THEN
+    IF NEW.status = 'PAGO' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'PAGO') THEN
+      NEW.baixado_em := now();
+      NEW.baixado_por := coalesce(public.usuario_atual_email(), 'sistema');
+    ELSIF NEW.status <> 'PAGO' THEN
+      NEW.baixado_em := NULL;
+      NEW.baixado_por := NULL;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS caixa_registrar_autor ON public.paciente_pagamentos;
+CREATE TRIGGER caixa_registrar_autor
+  BEFORE INSERT ON public.paciente_pagamentos
+  FOR EACH ROW EXECUTE FUNCTION public.caixa_registrar_autor();
+
+DROP TRIGGER IF EXISTS caixa_registrar_autor ON public.financeiro_lancamentos;
+CREATE TRIGGER caixa_registrar_autor
+  BEFORE INSERT OR UPDATE OF status ON public.financeiro_lancamentos
+  FOR EACH ROW EXECUTE FUNCTION public.caixa_registrar_autor();
+
+CREATE TABLE IF NOT EXISTS public.financeiro_cancelamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  origem text NOT NULL CHECK (origem IN ('PAGAMENTO_PACIENTE', 'LANCAMENTO')),
+  registro_id uuid,
+  acao text NOT NULL CHECK (acao IN ('EXCLUIDO', 'ESTORNADO')),
+  tipo text,
+  status_anterior text,
+  paciente_id uuid,
+  descricao text,
+  valor numeric(12,2),
+  forma_pagamento text,
+  data_movimento date,
+  dados jsonb NOT NULL,
+  usuario text NOT NULL,
+  em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS financeiro_cancelamentos_em ON public.financeiro_cancelamentos (em DESC);
+
+CREATE OR REPLACE FUNCTION public.caixa_registrar_cancelamento()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  usuario text := coalesce(public.usuario_atual_email(), 'sistema');
+BEGIN
+  IF TG_TABLE_NAME = 'paciente_pagamentos' THEN
+    INSERT INTO public.financeiro_cancelamentos
+      (origem, registro_id, acao, tipo, status_anterior, paciente_id, descricao, valor,
+       forma_pagamento, data_movimento, dados, usuario)
+    VALUES
+      ('PAGAMENTO_PACIENTE', OLD.id, 'EXCLUIDO', 'RECEITA', 'PAGO', OLD.paciente_id,
+       coalesce(nullif(OLD.observacao, ''), 'Pagamento de paciente'), OLD.valor,
+       OLD.forma_pagamento, OLD.data_pagamento, to_jsonb(OLD), usuario);
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    INSERT INTO public.financeiro_cancelamentos
+      (origem, registro_id, acao, tipo, status_anterior, paciente_id, descricao, valor,
+       forma_pagamento, data_movimento, dados, usuario)
+    VALUES
+      ('LANCAMENTO', OLD.id, 'EXCLUIDO', OLD.tipo, OLD.status, OLD.paciente_id, OLD.descricao,
+       OLD.valor, OLD.forma_pagamento, OLD.data_vencimento, to_jsonb(OLD), usuario);
+    RETURN OLD;
+  END IF;
+
+  IF OLD.status = 'PAGO' AND NEW.status IS DISTINCT FROM 'PAGO' THEN
+    INSERT INTO public.financeiro_cancelamentos
+      (origem, registro_id, acao, tipo, status_anterior, paciente_id, descricao, valor,
+       forma_pagamento, data_movimento, dados, usuario)
+    VALUES
+      ('LANCAMENTO', OLD.id, 'ESTORNADO', OLD.tipo, OLD.status, OLD.paciente_id, OLD.descricao,
+       OLD.valor, OLD.forma_pagamento, OLD.data_vencimento, to_jsonb(OLD), usuario);
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS caixa_registrar_cancelamento ON public.paciente_pagamentos;
+CREATE TRIGGER caixa_registrar_cancelamento
+  AFTER DELETE ON public.paciente_pagamentos
+  FOR EACH ROW EXECUTE FUNCTION public.caixa_registrar_cancelamento();
+
+DROP TRIGGER IF EXISTS caixa_registrar_cancelamento ON public.financeiro_lancamentos;
+CREATE TRIGGER caixa_registrar_cancelamento
+  AFTER DELETE OR UPDATE OF status ON public.financeiro_lancamentos
+  FOR EACH ROW EXECUTE FUNCTION public.caixa_registrar_cancelamento();
+
+ALTER TABLE public.financeiro_cancelamentos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.financeiro_cancelamentos FROM anon;
+REVOKE INSERT, UPDATE, DELETE ON public.financeiro_cancelamentos FROM authenticated;
+DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
+CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
+  FOR SELECT TO authenticated USING (public.is_staff(auth.uid()));
+
+COMMIT;
+
+-- ===== 20261124_detalhes_procedimentos.sql =====
+
+BEGIN;
+
+ALTER TABLE public.odontograma_registros
+  ADD COLUMN IF NOT EXISTS detalhes jsonb;
+
+COMMENT ON COLUMN public.odontograma_registros.detalhes IS
+  'Dados técnicos do procedimento: {"endodontia": {...}} ou {"implante": {...}}.';
+
+CREATE INDEX IF NOT EXISTS odontograma_registros_detalhes
+  ON public.odontograma_registros USING gin (detalhes);
+
+ALTER TABLE public.odontograma_registros ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.odontograma_registros FROM anon;
+DROP POLICY IF EXISTS "Somente equipe" ON public.odontograma_registros;
+CREATE POLICY "Somente equipe" ON public.odontograma_registros
+  FOR ALL TO authenticated
+  USING (public.is_staff(auth.uid()))
+  WITH CHECK (public.is_staff(auth.uid()));
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- ===== 20261124b_crm_vendas.sql =====
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS public.crm_etapas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  ordem integer NOT NULL DEFAULT 0,
+  cor text NOT NULL DEFAULT '#94a3b8',
+  tipo text NOT NULL DEFAULT 'ABERTA' CHECK (tipo IN ('ABERTA', 'GANHO', 'PERDIDO')),
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.crm_etapas (nome, ordem, cor, tipo)
+SELECT v.nome, v.ordem, v.cor, v.tipo
+FROM (VALUES
+  ('Novo lead', 1, '#38bdf8', 'ABERTA'),
+  ('Contato feito', 2, '#a78bfa', 'ABERTA'),
+  ('Avaliação agendada', 3, '#facc15', 'ABERTA'),
+  ('Orçamento apresentado', 4, '#fb923c', 'ABERTA'),
+  ('Em negociação', 5, '#f472b6', 'ABERTA'),
+  ('Fechado (ganho)', 6, '#22c55e', 'GANHO'),
+  ('Perdido', 7, '#94a3b8', 'PERDIDO')
+) AS v(nome, ordem, cor, tipo)
+WHERE NOT EXISTS (SELECT 1 FROM public.crm_etapas);
+
+CREATE TABLE IF NOT EXISTS public.crm_negociacoes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  etapa_id uuid NOT NULL REFERENCES public.crm_etapas(id) ON DELETE RESTRICT,
+  nome text NOT NULL,
+  telefone text,
+  email text,
+  origem text,
+  campanha text,
+  paciente_id uuid REFERENCES public.pacientes(id) ON DELETE SET NULL,
+  orcamento_id uuid REFERENCES public.orcamentos(id) ON DELETE SET NULL,
+  site_profile_id uuid,
+  procedimento_interesse text,
+  valor_estimado numeric(12,2) NOT NULL DEFAULT 0,
+  responsavel_id uuid REFERENCES public.profissionais(id) ON DELETE SET NULL,
+  proxima_acao text,
+  proxima_acao_em date,
+  motivo_perda text,
+  observacoes text,
+  fechado_em timestamptz,
+  criado_por text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS crm_negociacoes_etapa ON public.crm_negociacoes (etapa_id);
+CREATE INDEX IF NOT EXISTS crm_negociacoes_paciente ON public.crm_negociacoes (paciente_id);
+-- Evita importar o mesmo orçamento, a mesma ficha do site ou a mesma campanha duas vezes.
+CREATE UNIQUE INDEX IF NOT EXISTS crm_negociacoes_orcamento_unico
+  ON public.crm_negociacoes (orcamento_id) WHERE orcamento_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS crm_negociacoes_site_unico
+  ON public.crm_negociacoes (site_profile_id) WHERE site_profile_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS crm_negociacoes_campanha_unica
+  ON public.crm_negociacoes (paciente_id, campanha)
+  WHERE paciente_id IS NOT NULL AND campanha IS NOT NULL;
+
+-- 3) Atividades (histórico de contatos e mudanças) -----------------------------
+CREATE TABLE IF NOT EXISTS public.crm_atividades (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  negociacao_id uuid NOT NULL REFERENCES public.crm_negociacoes(id) ON DELETE CASCADE,
+  tipo text NOT NULL DEFAULT 'NOTA'
+    CHECK (tipo IN ('NOTA', 'LIGACAO', 'WHATSAPP', 'EMAIL', 'REUNIAO', 'ETAPA', 'AGENDAMENTO', 'SISTEMA')),
+  descricao text NOT NULL,
+  autor text,
+  em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS crm_atividades_negociacao ON public.crm_atividades (negociacao_id, em DESC);
+
+-- 4) Automação: autor, datas e registro da troca de etapa ----------------------
+CREATE OR REPLACE FUNCTION public.crm_email_atual()
+RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT nullif(auth.jwt() ->> 'email', '')
+$$;
+
+CREATE OR REPLACE FUNCTION public.crm_negociacao_antes()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  tipo_etapa text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.criado_em := now();
+    NEW.criado_por := coalesce(public.crm_email_atual(), NEW.criado_por, 'sistema');
+  END IF;
+  NEW.atualizado_em := now();
+
+  IF TG_OP = 'INSERT' OR NEW.etapa_id IS DISTINCT FROM OLD.etapa_id THEN
+    SELECT tipo INTO tipo_etapa FROM public.crm_etapas WHERE id = NEW.etapa_id;
+    IF tipo_etapa IN ('GANHO', 'PERDIDO') THEN
+      NEW.fechado_em := coalesce(NEW.fechado_em, now());
+    ELSE
+      NEW.fechado_em := NULL;
+      NEW.motivo_perda := NULL;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS crm_negociacao_antes ON public.crm_negociacoes;
+CREATE TRIGGER crm_negociacao_antes
+  BEFORE INSERT OR UPDATE ON public.crm_negociacoes
+  FOR EACH ROW EXECUTE FUNCTION public.crm_negociacao_antes();
+
+CREATE OR REPLACE FUNCTION public.crm_negociacao_depois()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  autor text := coalesce(public.crm_email_atual(), 'sistema');
+  etapa_nova text;
+  etapa_antiga text;
+BEGIN
+  SELECT nome INTO etapa_nova FROM public.crm_etapas WHERE id = NEW.etapa_id;
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.crm_atividades (negociacao_id, tipo, descricao, autor)
+    VALUES (NEW.id, 'SISTEMA',
+            'Negociação criada em "' || coalesce(etapa_nova, '?') || '"'
+              || coalesce(' (origem: ' || NEW.origem || ')', ''),
+            autor);
+  ELSIF NEW.etapa_id IS DISTINCT FROM OLD.etapa_id THEN
+    SELECT nome INTO etapa_antiga FROM public.crm_etapas WHERE id = OLD.etapa_id;
+    INSERT INTO public.crm_atividades (negociacao_id, tipo, descricao, autor)
+    VALUES (NEW.id, 'ETAPA',
+            'Movida de "' || coalesce(etapa_antiga, '?') || '" para "' || coalesce(etapa_nova, '?') || '"'
+              || coalesce(' — motivo: ' || nullif(NEW.motivo_perda, ''), ''),
+            autor);
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS crm_negociacao_depois ON public.crm_negociacoes;
+CREATE TRIGGER crm_negociacao_depois
+  AFTER INSERT OR UPDATE OF etapa_id ON public.crm_negociacoes
+  FOR EACH ROW EXECUTE FUNCTION public.crm_negociacao_depois();
+
+CREATE OR REPLACE FUNCTION public.crm_atividade_autor()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.autor := coalesce(public.crm_email_atual(), NEW.autor, 'sistema');
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS crm_atividade_autor ON public.crm_atividades;
+CREATE TRIGGER crm_atividade_autor
+  BEFORE INSERT ON public.crm_atividades
+  FOR EACH ROW EXECUTE FUNCTION public.crm_atividade_autor();
+
+-- 5) Regras de acesso: só a equipe ---------------------------------------------
+DO $$
+DECLARE tabela text;
+BEGIN
+  FOREACH tabela IN ARRAY ARRAY['crm_etapas', 'crm_negociacoes', 'crm_atividades']
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabela);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon', tabela);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated', tabela);
+    EXECUTE format('DROP POLICY IF EXISTS "Somente equipe" ON public.%I', tabela);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_staff(auth.uid())) WITH CHECK (public.is_staff(auth.uid()))',
+      tabela
+    );
+  END LOOP;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- ===== 90_dados_demo.sql =====
+-- Demonstração: dados 100% fictícios.
+-- Cria a função public.demo_popular(), que APAGA todos os dados clínicos e
+-- recria pacientes, agenda, odontogramas, orçamentos, financeiro, estoque e CRM
+-- inventados. As datas são relativas a hoje, então a agenda sempre parece atual.
+-- Rode de novo a qualquer momento para restaurar a demo:  SELECT public.demo_popular();
+-- NUNCA rode isto no banco real da clínica.
+
+BEGIN;
+
+-- CPF com dígitos verificadores válidos, gerado a partir de um número qualquer.
+CREATE OR REPLACE FUNCTION public.demo_cpf(semente integer)
+RETURNS text LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+  base text := lpad(((semente * 7919 + 123456) % 1000000000)::text, 9, '0');
+  soma int; d1 int; d2 int; i int;
+BEGIN
+  soma := 0;
+  FOR i IN 1..9 LOOP soma := soma + substr(base, i, 1)::int * (11 - i); END LOOP;
+  d1 := 11 - soma % 11; IF d1 >= 10 THEN d1 := 0; END IF;
+  soma := 0;
+  FOR i IN 1..9 LOOP soma := soma + substr(base, i, 1)::int * (12 - i); END LOOP;
+  soma := soma + d1 * 2;
+  d2 := 11 - soma % 11; IF d2 >= 10 THEN d2 := 0; END IF;
+  RETURN substr(base,1,3) || '.' || substr(base,4,3) || '.' || substr(base,7,3) || '-' || d1 || d2;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.demo_popular()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  nomes text[] := ARRAY[
+    'Ana Paula Ribeiro','Bruno Carvalho Lima','Camila Duarte Fonseca','Diego Martins Rocha',
+    'Eduarda Nogueira Pires','Felipe Andrade Costa','Gabriela Moreira Teles','Henrique Batista Melo',
+    'Isabela Cardoso Vieira','João Pedro Almeida','Juliana Freitas Barros','Lucas Gonçalves Prado',
+    'Mariana Lopes Azevedo','Mateus Correia Dias','Natália Rezende Campos','Otávio Siqueira Neves',
+    'Patrícia Monteiro Reis','Rafael Teixeira Brandão','Renata Farias Moura','Rodrigo Pacheco Antunes',
+    'Sabrina Queiroz Lacerda','Thiago Rangel Cunha','Valéria Bastos Peixoto','Vinícius Leal Coutinho',
+    'Yasmin Torres Macedo','Alberto Fontes Guerra','Beatriz Sampaio Vidal','Carlos Eduardo Mendes',
+    'Daniela Rios Amaral','Fernando Vasconcelos Paiva'];
+  profissoes text[] := ARRAY['Professora','Engenheiro','Advogada','Estudante','Enfermeira','Comerciante',
+    'Analista de sistemas','Contador','Arquiteta','Aposentado','Designer','Motorista','Farmacêutica','Vendedor'];
+  ruas text[] := ARRAY['Rua das Acácias','Av. dos Ipês','Rua do Bosque','Rua das Palmeiras','Av. Central',
+    'Rua dos Girassóis','Rua Primavera','Av. das Flores'];
+  alergias text[] := ARRAY[NULL,NULL,NULL,NULL,'Penicilina','Dipirona','Látex',NULL,'Anestésico com vasoconstritor',NULL];
+  pac uuid[] := '{}';
+  pid uuid;
+  prof_hernani uuid; prof_ana uuid; prof_carlos uuid;
+  conv_amil uuid; conv_odonto uuid;
+  i int; d int; h int; dia date; st text; v_nome text; v_email text;
+  horas time[] := ARRAY['08:00','08:30','09:00','10:00','10:30','11:00','13:30','14:00','15:00','16:00','16:30','17:00']::time[];
+  procs_ag text[] := ARRAY['Avaliação / Consulta','Procedimento / Tratamento','Retorno / Revisão','Urgência / Dor','Manutenção Ortodôntica'];
+  cores_ag text[] := ARRAY['#facc15','#86efac','#67e8f9','#fca5a5','#d8b4fe'];
+  orc_id uuid;
+  etapa uuid[];
+  item_id uuid;
+BEGIN
+  -- Limpa tudo (ordem respeita as chaves estrangeiras).
+  DELETE FROM crm_atividades; DELETE FROM crm_negociacoes;
+  DELETE FROM comissoes_pagamentos; DELETE FROM financeiro_cancelamentos;
+  DELETE FROM estoque_movimentos; DELETE FROM estoque_itens;
+  DELETE FROM orcamentos; DELETE FROM anamneses;
+  DELETE FROM agendamentos; DELETE FROM odontograma_registros;
+  DELETE FROM paciente_pagamentos; DELETE FROM financeiro_lancamentos;
+  DELETE FROM exames_idoc; DELETE FROM pacientes; DELETE FROM pacientes_excluidos;
+  DELETE FROM profissionais; DELETE FROM convenios; DELETE FROM procedimentos_valores;
+
+  -- Profissionais e convênios ----------------------------------------------------
+  INSERT INTO profissionais (nome, nome_completo, cro, especialidade, cor, percentual_comissao, padrao)
+  VALUES ('Dr. Hernani', 'Hernani Godinho de Souza', 'CRO-SP 00000', 'Clínica Geral', '#facc15', 0, true)
+  RETURNING id INTO prof_hernani;
+  INSERT INTO profissionais (nome, nome_completo, cro, especialidade, cor, percentual_comissao)
+  VALUES ('Dra. Ana', 'Ana Beatriz Fictícia', 'CRO-SP 11111', 'Ortodontia', '#d8b4fe', 40)
+  RETURNING id INTO prof_ana;
+  INSERT INTO profissionais (nome, nome_completo, cro, especialidade, cor, percentual_comissao)
+  VALUES ('Dr. Carlos', 'Carlos Exemplo Junior', 'CRO-SP 22222', 'Endodontia', '#67e8f9', 35)
+  RETURNING id INTO prof_carlos;
+
+  INSERT INTO convenios (nome, registro_ans, telefone, desconto_percentual, prazo_recebimento_dias)
+  VALUES ('Sorriso Saúde (fictício)', '000001', '(11) 4000-0000', 15, 30) RETURNING id INTO conv_amil;
+  INSERT INTO convenios (nome, registro_ans, telefone, desconto_percentual, prazo_recebimento_dias)
+  VALUES ('OdontoPlus (fictício)', '000002', '(11) 4000-0001', 10, 45) RETURNING id INTO conv_odonto;
+
+  -- Tabela de preços ---------------------------------------------------------------
+  INSERT INTO procedimentos_valores (procedimento, especialidade, valor) VALUES
+    ('Consulta Odontológica Inicial / Avaliação Clínica', 'Diagnóstico & Prevenção', 150),
+    ('Profilaxia (Limpeza, Polimento Coronário e Jato de Bicarbonato)', 'Diagnóstico & Prevenção', 220),
+    ('Aplicação Tópica de Flúor', 'Diagnóstico & Prevenção', 80),
+    ('Radiografia Periapical', 'Diagnóstico & Prevenção', 60),
+    ('Restauração em Resina Fotopolimerizável (1 Face)', 'Dentística (Restaurações & Estética)', 250),
+    ('Restauração em Resina Fotopolimerizável (2 Faces)', 'Dentística (Restaurações & Estética)', 320),
+    ('Restauração em Resina Fotopolimerizável (3 Faces - MOD)', 'Dentística (Restaurações & Estética)', 400),
+    ('Clareamento Dental de Consultório (Laser/LED)', 'Dentística (Restaurações & Estética)', 1200),
+    ('Faceta Direta em Resina Composta', 'Dentística (Restaurações & Estética)', 650),
+    ('Tratamento Endodôntico Unirradicular (1 Canal)', 'Endodontia (Tratamento de Canal)', 800),
+    ('Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 'Endodontia (Tratamento de Canal)', 1400),
+    ('Exodontia Simples', 'Cirurgia', 300),
+    ('Coroa Total em Cerâmica', 'Prótese', 2200),
+    ('Implante Dentário Unitário', 'Implantodontia', 3500);
+
+  -- Pacientes ------------------------------------------------------------------------
+  FOR i IN 1..array_length(nomes, 1) LOOP
+    v_nome := nomes[i];
+    v_email := lower(translate(split_part(v_nome, ' ', 1) || '.' || split_part(v_nome, ' ', array_length(string_to_array(v_nome, ' '), 1)),
+                   'áàâãéêíóôõúçÁÉÍÓÚÇ', 'aaaaeeiooouc AEIOUC')) || '@example.com';
+    INSERT INTO pacientes (nome, cpf, telefone, email, endereco, profissao, data_nascimento, alergias,
+                           convenio, convenio_id, origem, consentimento_lgpd, consentimento_em, criado_em)
+    VALUES (
+      v_nome, demo_cpf(i), '(11) 90000-' || lpad((1000 + i)::text, 4, '0'), v_email,
+      ruas[1 + i % array_length(ruas, 1)] || ', ' || (100 + i * 7) || ' — Cidade Exemplo/SP',
+      profissoes[1 + i % array_length(profissoes, 1)],
+      (current_date - ((18 + (i * 37) % 55) * 365 + i * 11) * interval '1 day')::date,
+      alergias[1 + i % array_length(alergias, 1)],
+      CASE WHEN i % 5 = 0 THEN 'Sorriso Saúde (fictício)' WHEN i % 7 = 0 THEN 'OdontoPlus (fictício)' END,
+      CASE WHEN i % 5 = 0 THEN conv_amil WHEN i % 7 = 0 THEN conv_odonto END,
+      CASE WHEN i % 4 = 0 THEN 'site' ELSE 'manual' END,
+      true, now() - (i || ' days')::interval,
+      now() - ((200 - i * 6) || ' days')::interval
+    ) RETURNING id INTO pid;
+    pac := pac || pid;
+  END LOOP;
+
+  -- Anamnese de alguns pacientes ---------------------------------------------------
+  INSERT INTO anamneses (paciente_id, respostas, observacoes, atualizado_por)
+  SELECT p,
+         (SELECT jsonb_agg(jsonb_build_object(
+                   'pergunta_id', q.id, 'pergunta', q.texto, 'tipo', q.tipo, 'gera_alerta', q.gera_alerta,
+                   'resposta', CASE
+                     WHEN q.tipo = 'TEXTO' THEN ''
+                     WHEN q.ordem = 30 AND n % 3 = 0 THEN 'SIM'
+                     WHEN q.ordem = 40 AND n % 4 = 0 THEN 'SIM'
+                     WHEN q.ordem = 130 AND n % 5 = 0 THEN 'SIM'
+                     ELSE 'NAO' END,
+                   'detalhe', CASE WHEN q.ordem = 30 AND n % 3 = 0 THEN 'Penicilina' ELSE '' END)
+                 ORDER BY q.ordem)
+          FROM anamnese_perguntas q WHERE q.ativo),
+         CASE WHEN n % 3 = 0 THEN 'Paciente relata alergia — conferir antes de prescrever.' END,
+         'demo@hgsodonto.com.br'
+  FROM unnest(pac[1:12]) WITH ORDINALITY AS t(p, n);
+
+  -- Odontograma: procedimentos realizados e planejados -------------------------------
+  FOR i IN 1..array_length(pac, 1) LOOP
+    INSERT INTO odontograma_registros (paciente_id, numero_dente, face, procedimento, status, valor, profissional_id, criado_em, realizado_em)
+    VALUES
+      (pac[i], 11 + (i % 7), 'Oclusal', 'Restauração em Resina Fotopolimerizável (1 Face)', 'REALIZADO', 250, prof_hernani,
+         now() - ((60 + i) || ' days')::interval, now() - ((40 + i % 25) || ' days')::interval),
+      (pac[i], 36, 'Dente Inteiro', 'Profilaxia (Limpeza, Polimento Coronário e Jato de Bicarbonato)', 'REALIZADO', 220, prof_hernani,
+         now() - ((30 + i) || ' days')::interval, now() - ((i % 28) || ' days')::interval);
+    IF i % 2 = 0 THEN
+      INSERT INTO odontograma_registros (paciente_id, numero_dente, face, procedimento, status, valor, profissional_id)
+      VALUES (pac[i], 46, 'Dente Inteiro', 'Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 'PLANEJADO', 1400, prof_carlos),
+             (pac[i], 24, 'Mesial, Oclusal', 'Restauração em Resina Fotopolimerizável (2 Faces)', 'PLANEJADO', 320, prof_hernani);
+    END IF;
+    IF i % 3 = 0 THEN
+      INSERT INTO odontograma_registros (paciente_id, numero_dente, face, procedimento, status, valor, profissional_id)
+      VALUES (pac[i], 21, 'Vestibular', 'Faceta Direta em Resina Composta', 'PLANEJADO', 650, prof_hernani),
+             (pac[i], 38, 'Dente Inteiro', 'Exodontia Simples', 'OBSERVADO', 0, prof_hernani);
+    END IF;
+    IF i % 6 = 0 THEN
+      INSERT INTO odontograma_registros (paciente_id, numero_dente, face, procedimento, status, valor, profissional_id, realizado_em)
+      VALUES (pac[i], 26, 'Dente Inteiro', 'Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 'REALIZADO', 1400, prof_carlos,
+              now() - ((i % 20) || ' days')::interval);
+    END IF;
+  END LOOP;
+
+  -- Agenda: semana passada, esta semana e a próxima ----------------------------------
+  FOR d IN -7..14 LOOP
+    dia := current_date + d;
+    CONTINUE WHEN extract(isodow FROM dia) IN (6, 7);  -- sem fim de semana
+    FOR h IN 1..array_length(horas, 1) LOOP
+      CONTINUE WHEN (h + d) % 3 = 0;  -- deixa horários livres
+      i := 1 + abs(h * 7 + d * 5) % array_length(pac, 1);
+      st := CASE
+        WHEN d < 0 THEN (ARRAY['ATENDIDO','ATENDIDO','ATENDIDO','FALTOU','ATENDIDO'])[1 + abs(h + d) % 5]
+        WHEN d = 0 AND horas[h] < localtime THEN 'ATENDIDO'
+        WHEN d <= 3 THEN (ARRAY['CONFIRMADO','CONFIRMADO','AGENDADO','DESMARCADO'])[1 + abs(h + d) % 4]
+        ELSE 'AGENDADO' END;
+      INSERT INTO agendamentos (data, data_consulta, hora_inicio, duracao_minutos, duracao_min, paciente_id, paciente_nome,
+                                procedimento, prestador, unidade, status, cor, categoria,
+                                lembrete_enviado_em, lembrete_canal, confirmado_em, confirmado_por)
+      SELECT dia, dia, horas[h], CASE WHEN h % 4 = 1 THEN 60 ELSE 30 END, CASE WHEN h % 4 = 1 THEN 60 ELSE 30 END,
+             pac[i], p.nome, procs_ag[1 + (h + d) % 5],
+             CASE WHEN h % 5 = 0 THEN 'Dra. Ana' WHEN h % 7 = 0 THEN 'Dr. Carlos' ELSE 'Dr. Hernani' END,
+             'Clínica Principal', st, cores_ag[1 + (h + d) % 5], 'paciente',
+             CASE WHEN d BETWEEN 0 AND 3 THEN now() - interval '20 hours' END,
+             CASE WHEN d BETWEEN 0 AND 3 THEN (ARRAY['WHATSAPP','EMAIL'])[1 + h % 2] END,
+             CASE WHEN st IN ('CONFIRMADO','DESMARCADO') THEN now() - interval '5 hours' END,
+             CASE WHEN st IN ('CONFIRMADO','DESMARCADO') THEN 'paciente' END
+      FROM pacientes p WHERE p.id = pac[i];
+    END LOOP;
+    -- Um compromisso por semana
+    IF extract(isodow FROM dia) = 3 THEN
+      INSERT INTO agendamentos (data, data_consulta, hora_inicio, duracao_minutos, duracao_min, paciente_nome, procedimento,
+                                prestador, unidade, status, cor, categoria)
+      VALUES (dia, dia, '12:00', 60, 60, 'Reunião de equipe', 'COMPROMISSO • Reunião', 'Dr. Hernani',
+              'Clínica Principal', 'AGENDADO', '#cbd5e1', 'compromisso');
+    END IF;
+  END LOOP;
+
+  -- Orçamentos ------------------------------------------------------------------------
+  FOR i IN 1..10 LOOP
+    INSERT INTO orcamentos (paciente_id, profissional_id, tipo, convenio_id, itens, subtotal, desconto, total, entrada,
+                            parcelas, forma_pagamento, validade, status, enviado_em, aprovado_em, aprovado_pelo_paciente, criado_em)
+    SELECT pac[i * 2], prof_hernani,
+           CASE WHEN i % 4 = 0 THEN 'CONVENIO' ELSE 'PARTICULAR' END,
+           CASE WHEN i % 4 = 0 THEN conv_amil END,
+           coalesce(jsonb_agg(jsonb_build_object('registro_id', o.id, 'procedimento', o.procedimento,
+                                                 'dente', o.numero_dente, 'face', o.face, 'valor', o.valor)), '[]'),
+           coalesce(sum(o.valor), 0), CASE WHEN i % 3 = 0 THEN 100 ELSE 0 END,
+           coalesce(sum(o.valor), 0) - CASE WHEN i % 3 = 0 THEN 100 ELSE 0 END,
+           CASE WHEN i % 2 = 0 THEN 300 ELSE 0 END, 1 + i % 6, 'Cartão de crédito',
+           current_date + 30 - i,
+           (ARRAY['APROVADO','ENVIADO','RASCUNHO','APROVADO','RECUSADO'])[1 + i % 5],
+           CASE WHEN i % 5 <> 2 THEN now() - ((i + 3) || ' days')::interval END,
+           CASE WHEN i % 5 IN (0, 3) THEN now() - ((i + 1) || ' days')::interval END,
+           i % 5 IN (0, 3),
+           now() - ((i + 5) || ' days')::interval
+    FROM odontograma_registros o
+    WHERE o.paciente_id = pac[i * 2] AND o.status = 'PLANEJADO';
+  END LOOP;
+
+  -- Financeiro da clínica (receitas e despesas dos últimos 3 meses) -------------------
+  FOR d IN 0..89 LOOP
+    dia := current_date - d;
+    CONTINUE WHEN extract(isodow FROM dia) IN (6, 7);
+    i := 1 + d % array_length(pac, 1);
+    INSERT INTO financeiro_lancamentos (paciente_id, tipo, categoria, descricao, valor, forma_pagamento, status, data_vencimento, criado_por)
+    VALUES (pac[i], 'RECEITA', 'Tratamento Odontológico',
+            (ARRAY['Restauração','Limpeza','Tratamento de canal','Clareamento','Consulta'])[1 + d % 5],
+            (ARRAY[250, 220, 1400, 1200, 150])[1 + d % 5],
+            (ARRAY['PIX','Cartão de crédito','Cartão de débito','Dinheiro'])[1 + d % 4],
+            CASE WHEN d < 10 AND d % 3 = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia, 'demo@hgsodonto.com.br');
+  END LOOP;
+  FOR d IN 0..2 LOOP
+    dia := (date_trunc('month', current_date) - (d || ' months')::interval)::date;
+    INSERT INTO financeiro_lancamentos (tipo, categoria, descricao, valor, forma_pagamento, status, data_vencimento, criado_por) VALUES
+      ('DESPESA', 'Aluguel', 'Aluguel do consultório', 3200, 'PIX', 'PAGO', dia + 4, 'demo@hgsodonto.com.br'),
+      ('DESPESA', 'Materiais / Dental', 'Compra de materiais — Dental Exemplo', 1850, 'Boleto', CASE WHEN d = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia + 14, 'demo@hgsodonto.com.br'),
+      ('DESPESA', 'Laboratório', 'Laboratório de prótese (coroas)', 980, 'PIX', 'PAGO', dia + 19, 'demo@hgsodonto.com.br'),
+      ('DESPESA', 'Salários', 'Salário — auxiliar de saúde bucal', 2400, 'PIX', 'PAGO', dia + 5, 'demo@hgsodonto.com.br');
+  END LOOP;
+
+  -- Pagamentos lançados na ficha dos pacientes ----------------------------------------
+  INSERT INTO paciente_pagamentos (paciente_id, data_pagamento, valor, forma_pagamento, parcelas, observacao, criado_por)
+  SELECT pac[n], current_date - (n * 2), (ARRAY[250, 470, 1400, 220])[1 + n % 4],
+         (ARRAY['PIX','Cartão de crédito','Dinheiro'])[1 + n % 3], 1 + n % 3, 'Pagamento de procedimento realizado',
+         'demo@hgsodonto.com.br'
+  FROM generate_series(1, 20) n;
+
+  -- Exames (registros sem arquivo) --------------------------------------------------------
+  INSERT INTO exames_idoc (paciente_id, titulo, tipo, dente_relacionado, data_exame)
+  SELECT pac[n], (ARRAY['Radiografia panorâmica','Radiografia periapical','Tomografia'])[1 + n % 3],
+         (ARRAY['PANORAMICA','PERIAPICAL','TOMOGRAFIA'])[1 + n % 3], CASE WHEN n % 3 = 1 THEN 46 END,
+         current_date - n * 9
+  FROM generate_series(1, 8) n;
+
+  -- Estoque ---------------------------------------------------------------------------
+  INSERT INTO estoque_itens (nome, categoria, unidade, quantidade, quantidade_minima, custo_unitario, fornecedor, validade) VALUES
+    ('Resina composta A2', 'Dentística', 'seringa', 0, 4, 89.90, 'Dental Exemplo', current_date + 300),
+    ('Anestésico lidocaína 2%', 'Anestesia', 'caixa', 0, 2, 145.00, 'Dental Exemplo', current_date + 180),
+    ('Luvas de procedimento M', 'Descartáveis', 'caixa', 0, 5, 32.50, 'Distribuidora Fictícia', NULL),
+    ('Sugador descartável', 'Descartáveis', 'pacote', 0, 3, 12.90, 'Distribuidora Fictícia', NULL),
+    ('Ácido fosfórico 37%', 'Dentística', 'seringa', 0, 3, 18.00, 'Dental Exemplo', current_date + 25),
+    ('Lima endodôntica K #15', 'Endodontia', 'caixa', 0, 2, 54.00, 'Endo Exemplo', NULL),
+    ('Gel clareador 35%', 'Estética', 'kit', 0, 2, 210.00, 'Dental Exemplo', current_date + 90);
+  -- As entradas/saídas atualizam a quantidade pelo gatilho do estoque.
+  FOR item_id IN SELECT id FROM estoque_itens LOOP
+    INSERT INTO estoque_movimentos (item_id, tipo, quantidade, motivo, criado_por)
+    VALUES (item_id, 'ENTRADA', 10, 'Compra inicial', 'demo@hgsodonto.com.br');
+  END LOOP;
+  INSERT INTO estoque_movimentos (item_id, tipo, quantidade, motivo, criado_por)
+  SELECT e.id, 'SAIDA', CASE WHEN e.nome LIKE 'Anestésico%' THEN 9 WHEN e.nome LIKE 'Resina%' THEN 7 ELSE 3 END,
+         'Uso em atendimentos', 'demo@hgsodonto.com.br'
+  FROM estoque_itens e;
+
+  -- CRM: funil de vendas --------------------------------------------------------------
+  SELECT array_agg(id ORDER BY ordem) INTO etapa FROM crm_etapas;
+  IF etapa IS NOT NULL THEN
+    INSERT INTO crm_negociacoes (etapa_id, nome, telefone, email, origem, campanha, procedimento_interesse,
+                                 valor_estimado, responsavel_id, proxima_acao, proxima_acao_em, criado_por)
+    VALUES
+      (etapa[1], 'Lead Instagram — Clareamento', '(11) 90000-2001', 'lead1@example.com', 'Instagram', 'Clareamento de verão', 'Clareamento Dental de Consultório (Laser/LED)', 1200, prof_hernani, 'Ligar para agendar avaliação', current_date + 1, 'demo@hgsodonto.com.br'),
+      (etapa[1], 'Lead Google — Implante', '(11) 90000-2002', 'lead2@example.com', 'Google', NULL, 'Implante Dentário Unitário', 3500, prof_hernani, 'Enviar mensagem no WhatsApp', current_date, 'demo@hgsodonto.com.br'),
+      (etapa[least(2, array_length(etapa, 1))], 'Indicação — Facetas', '(11) 90000-2003', 'lead3@example.com', 'Indicação', NULL, 'Faceta Direta em Resina Composta', 2600, prof_hernani, 'Avaliação marcada', current_date + 3, 'demo@hgsodonto.com.br'),
+      (etapa[least(3, array_length(etapa, 1))], 'Site — Tratamento de canal', '(11) 90000-2004', 'lead4@example.com', 'Site', NULL, 'Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 1400, prof_carlos, 'Cobrar retorno do orçamento', current_date + 2, 'demo@hgsodonto.com.br'),
+      (etapa[least(3, array_length(etapa, 1))], 'Instagram — Ortodontia', '(11) 90000-2005', 'lead5@example.com', 'Instagram', 'Sorriso alinhado', 'Aparelho ortodôntico', 4800, prof_ana, 'Enviar orçamento', current_date + 4, 'demo@hgsodonto.com.br');
+  END IF;
+END $$;
+
+REVOKE EXECUTE ON FUNCTION public.demo_popular() FROM PUBLIC, anon, authenticated;
+
+SELECT public.demo_popular();
+
+COMMIT;
+
+-- Opcional: restaurar a demo todo dia às 3h (Brasília). Ative a extensão pg_cron
+-- em Database → Extensions e rode, separado:
+--   SELECT cron.schedule('restaurar-demo', '0 6 * * *', 'SELECT public.demo_popular()');
