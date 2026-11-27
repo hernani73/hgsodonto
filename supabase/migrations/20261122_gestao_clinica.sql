@@ -1,0 +1,292 @@
+-- Gestão clínica: profissionais, convênios, anamnese, orçamentos, confirmação
+-- de consultas, comissões e estoque.
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, depois de 20261121.
+-- IMPORTANTE: rode ANTES de publicar a versão do gerenciador que usa estas
+-- tabelas (telas Painel, Cadastros, Estoque, Comissões e abas Anamnese/Orçamentos).
+-- Pré-requisito: função public.is_staff (migration 20261120a).
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1) Profissionais --------------------------------------------------------------
+-- "nome" é o que aparece na agenda (agendamentos.prestador guarda esse texto).
+CREATE TABLE IF NOT EXISTS public.profissionais (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL UNIQUE,
+  nome_completo text,
+  cro text,
+  especialidade text,
+  telefone text,
+  email text,
+  cor text NOT NULL DEFAULT '#facc15',
+  percentual_comissao numeric(5,2) NOT NULL DEFAULT 0
+    CHECK (percentual_comissao >= 0 AND percentual_comissao <= 100),
+  padrao boolean NOT NULL DEFAULT false,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+-- No máximo um profissional padrão (recebe os procedimentos sem profissional).
+CREATE UNIQUE INDEX IF NOT EXISTS profissionais_um_padrao
+  ON public.profissionais (padrao) WHERE padrao;
+
+INSERT INTO public.profissionais (nome, nome_completo, cor, padrao)
+VALUES ('Dr. Hernani', 'Hernani Godinho de Souza', '#facc15', true)
+ON CONFLICT (nome) DO NOTHING;
+
+-- 2) Convênios -----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.convenios (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL UNIQUE,
+  registro_ans text,
+  telefone text,
+  email text,
+  desconto_percentual numeric(5,2) NOT NULL DEFAULT 0
+    CHECK (desconto_percentual >= 0 AND desconto_percentual <= 100),
+  prazo_recebimento_dias integer,
+  observacoes text,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.pacientes
+  ADD COLUMN IF NOT EXISTS convenio_id uuid REFERENCES public.convenios(id) ON DELETE SET NULL;
+
+-- 3) Anamnese ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.anamnese_perguntas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  texto text NOT NULL,
+  -- SIM_NAO: resposta Sim/Não com detalhe opcional; TEXTO: resposta livre.
+  tipo text NOT NULL DEFAULT 'SIM_NAO' CHECK (tipo IN ('SIM_NAO', 'TEXTO')),
+  -- Resposta "Sim" (ou texto preenchido) vira alerta clínico no prontuário.
+  gera_alerta boolean NOT NULL DEFAULT false,
+  ordem integer NOT NULL DEFAULT 0,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.anamnese_perguntas (texto, tipo, gera_alerta, ordem)
+SELECT v.texto, v.tipo, v.gera_alerta, v.ordem
+FROM (VALUES
+  ('Está em tratamento médico atualmente?', 'SIM_NAO', false, 10),
+  ('Toma algum medicamento de uso contínuo? Quais?', 'SIM_NAO', true, 20),
+  ('Tem alergia a algum medicamento, anestésico ou látex?', 'SIM_NAO', true, 30),
+  ('Tem pressão alta (hipertensão)?', 'SIM_NAO', true, 40),
+  ('Tem diabetes?', 'SIM_NAO', true, 50),
+  ('Tem problema cardíaco ou usa marca-passo?', 'SIM_NAO', true, 60),
+  ('Usa anticoagulante ou tem problema de coagulação/sangramento?', 'SIM_NAO', true, 70),
+  ('Tem ou teve hepatite, HIV ou outra doença infecciosa?', 'SIM_NAO', true, 80),
+  ('Tem asma, bronquite ou outro problema respiratório?', 'SIM_NAO', true, 90),
+  ('Já teve reação ruim com anestesia odontológica?', 'SIM_NAO', true, 100),
+  ('Usa ou já usou bisfosfonatos (medicamento para osteoporose)?', 'SIM_NAO', true, 110),
+  ('Está grávida ou amamentando?', 'SIM_NAO', true, 120),
+  ('É fumante?', 'SIM_NAO', false, 130),
+  ('Sente dor ou sensibilidade nos dentes atualmente?', 'SIM_NAO', false, 140),
+  ('Range ou aperta os dentes (bruxismo)?', 'SIM_NAO', false, 150),
+  ('Outras informações de saúde importantes', 'TEXTO', true, 160)
+) AS v(texto, tipo, gera_alerta, ordem)
+WHERE NOT EXISTS (SELECT 1 FROM public.anamnese_perguntas);
+
+-- Uma anamnese (a vigente) por paciente. As respostas guardam também o texto da
+-- pergunta, para continuarem legíveis se a pergunta for alterada depois.
+-- respostas: [{ pergunta_id, pergunta, tipo, gera_alerta, resposta, detalhe }]
+CREATE TABLE IF NOT EXISTS public.anamneses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paciente_id uuid NOT NULL UNIQUE REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  respostas jsonb NOT NULL DEFAULT '[]'::jsonb,
+  observacoes text,
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por text
+);
+
+-- 4) Orçamentos ----------------------------------------------------------------
+-- itens: [{ registro_id, procedimento, dente, face, valor }]
+CREATE TABLE IF NOT EXISTS public.orcamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  numero bigint GENERATED BY DEFAULT AS IDENTITY UNIQUE,
+  paciente_id uuid NOT NULL REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  profissional_id uuid REFERENCES public.profissionais(id) ON DELETE SET NULL,
+  tipo text NOT NULL DEFAULT 'PARTICULAR' CHECK (tipo IN ('PARTICULAR', 'CONVENIO')),
+  convenio_id uuid REFERENCES public.convenios(id) ON DELETE SET NULL,
+  itens jsonb NOT NULL DEFAULT '[]'::jsonb,
+  subtotal numeric(12,2) NOT NULL DEFAULT 0,
+  desconto numeric(12,2) NOT NULL DEFAULT 0,
+  total numeric(12,2) NOT NULL DEFAULT 0,
+  entrada numeric(12,2) NOT NULL DEFAULT 0,
+  parcelas integer NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 48),
+  forma_pagamento text,
+  validade date,
+  observacoes text,
+  status text NOT NULL DEFAULT 'RASCUNHO'
+    CHECK (status IN ('RASCUNHO', 'ENVIADO', 'APROVADO', 'RECUSADO')),
+  -- Link público (/orcamento/<token>) para o paciente ver e aprovar.
+  token uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  enviado_em timestamptz,
+  aprovado_em timestamptz,
+  aprovado_pelo_paciente boolean NOT NULL DEFAULT false,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS orcamentos_paciente ON public.orcamentos (paciente_id);
+
+-- 5) Confirmação de consultas --------------------------------------------------
+ALTER TABLE public.agendamentos
+  ADD COLUMN IF NOT EXISTS confirmacao_token uuid NOT NULL DEFAULT gen_random_uuid(),
+  ADD COLUMN IF NOT EXISTS lembrete_enviado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS lembrete_canal text,
+  ADD COLUMN IF NOT EXISTS confirmado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS confirmado_por text;
+CREATE UNIQUE INDEX IF NOT EXISTS agendamentos_confirmacao_token
+  ON public.agendamentos (confirmacao_token);
+
+-- Novo status DESMARCADO (paciente desmarcou pelo link). Se a coluna status
+-- tiver uma regra CHECK antiga, ela é trocada por uma que inclui o novo valor.
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.agendamentos'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%status%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.agendamentos DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+ALTER TABLE public.agendamentos ADD CONSTRAINT agendamentos_status_check
+  CHECK (status IN ('AGENDADO', 'CONFIRMADO', 'ATENDIDO', 'FALTOU', 'DESMARCADO')) NOT VALID;
+
+-- 6) Profissional e data de realização nos procedimentos ----------------------
+ALTER TABLE public.odontograma_registros
+  ADD COLUMN IF NOT EXISTS profissional_id uuid REFERENCES public.profissionais(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS realizado_em timestamptz;
+
+-- Data que os prontuários importados do Easy Dental trazem no texto
+-- ("... (11/05/2026 15:58 - Fulano)"). Devolve NULL se não houver ou for inválida.
+CREATE OR REPLACE FUNCTION public.odontograma_data_do_texto(texto text)
+RETURNS timestamptz LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE trecho text := substring(texto FROM '\((\d{2}/\d{2}/\d{4})');
+BEGIN
+  IF trecho IS NULL THEN RETURN NULL; END IF;
+  RETURN to_date(trecho, 'DD/MM/YYYY') + interval '12 hours';
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END $$;
+
+-- Marca a data em que o procedimento passou a REALIZADO (base das comissões),
+-- seja qual for a tela que alterou o status.
+CREATE OR REPLACE FUNCTION public.odontograma_marcar_realizado()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status = 'REALIZADO' THEN
+    IF TG_OP = 'UPDATE' AND OLD.status = 'REALIZADO' THEN
+      NEW.realizado_em := coalesce(NEW.realizado_em, OLD.realizado_em);
+    ELSE
+      NEW.realizado_em := coalesce(
+        NEW.realizado_em, public.odontograma_data_do_texto(NEW.procedimento), now()
+      );
+    END IF;
+  ELSE
+    NEW.realizado_em := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS odontograma_marcar_realizado ON public.odontograma_registros;
+CREATE TRIGGER odontograma_marcar_realizado
+  BEFORE INSERT OR UPDATE OF status ON public.odontograma_registros
+  FOR EACH ROW EXECUTE FUNCTION public.odontograma_marcar_realizado();
+
+-- Procedimentos já realizados: usa a data do texto importado do Easy Dental
+-- ("... (11/05/2026 15:58 - Fulano)") ou, sem ela, a data de criação.
+UPDATE public.odontograma_registros
+SET realizado_em = coalesce(public.odontograma_data_do_texto(procedimento), criado_em)
+WHERE status = 'REALIZADO' AND realizado_em IS NULL;
+
+-- 7) Comissões pagas -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.comissoes_pagamentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profissional_id uuid NOT NULL REFERENCES public.profissionais(id) ON DELETE CASCADE,
+  periodo_inicio date NOT NULL,
+  periodo_fim date NOT NULL,
+  valor_base numeric(12,2) NOT NULL,
+  percentual numeric(5,2) NOT NULL,
+  valor numeric(12,2) NOT NULL,
+  pago_em date NOT NULL DEFAULT current_date,
+  financeiro_lancamento_id uuid,
+  observacao text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+-- 8) Estoque -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.estoque_itens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  categoria text,
+  unidade text NOT NULL DEFAULT 'un',
+  quantidade numeric(12,2) NOT NULL DEFAULT 0,
+  quantidade_minima numeric(12,2) NOT NULL DEFAULT 0,
+  custo_unitario numeric(12,2),
+  fornecedor text,
+  validade date,
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.estoque_movimentos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id uuid NOT NULL REFERENCES public.estoque_itens(id) ON DELETE CASCADE,
+  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'AJUSTE')),
+  -- ENTRADA/SAIDA: quantidade movimentada (positiva). AJUSTE: novo saldo.
+  quantidade numeric(12,2) NOT NULL CHECK (quantidade >= 0),
+  motivo text,
+  criado_por text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS estoque_movimentos_item ON public.estoque_movimentos (item_id, criado_em DESC);
+
+-- O saldo do item é atualizado pelo próprio banco a cada movimento.
+CREATE OR REPLACE FUNCTION public.estoque_aplicar_movimento()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE public.estoque_itens
+  SET quantidade = CASE NEW.tipo
+    WHEN 'ENTRADA' THEN quantidade + NEW.quantidade
+    WHEN 'SAIDA' THEN quantidade - NEW.quantidade
+    ELSE NEW.quantidade
+  END
+  WHERE id = NEW.item_id;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS estoque_aplicar_movimento ON public.estoque_movimentos;
+CREATE TRIGGER estoque_aplicar_movimento
+  AFTER INSERT ON public.estoque_movimentos
+  FOR EACH ROW EXECUTE FUNCTION public.estoque_aplicar_movimento();
+
+-- 9) Regras de acesso: só a equipe ---------------------------------------------
+-- As páginas públicas (confirmação de consulta e orçamento) passam pelas rotas
+-- do servidor com service_role e o token; o navegador anônimo não lê nada.
+DO $$
+DECLARE tabela text;
+BEGIN
+  FOREACH tabela IN ARRAY ARRAY[
+    'profissionais', 'convenios', 'anamnese_perguntas', 'anamneses', 'orcamentos',
+    'comissoes_pagamentos', 'estoque_itens', 'estoque_movimentos'
+  ]
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabela);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon', tabela);
+    EXECUTE format('DROP POLICY IF EXISTS "Somente equipe" ON public.%I', tabela);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_staff(auth.uid())) WITH CHECK (public.is_staff(auth.uid()))',
+      tabela
+    );
+  END LOOP;
+END $$;
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT nome, padrao FROM public.profissionais;
+-- SELECT count(*) FROM public.anamnese_perguntas;
+-- SELECT count(*) FILTER (WHERE realizado_em IS NOT NULL) FROM public.odontograma_registros WHERE status = 'REALIZADO';
