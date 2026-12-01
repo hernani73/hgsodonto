@@ -21,7 +21,9 @@ export function calcularIdade(dataNascimento?: string | null): string | null {
   const hoje = new Date();
   let anos = hoje.getFullYear() - nasc.getFullYear();
   let meses = hoje.getMonth() - nasc.getMonth();
-  if (meses < 0 || (meses === 0 && hoje.getDate() < nasc.getDate())) {
+  // O mês só conta completo a partir do dia do aniversário
+  if (hoje.getDate() < nasc.getDate()) meses--;
+  if (meses < 0) {
     anos--;
     meses += 12;
   }
