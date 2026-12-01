@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatarDataISO,
+  formatarTelefoneWhatsApp,
+  horaParaMinutos,
+  mensagemAvaliacao,
+  mensagemLembrete,
+  minutosParaHora,
+  ocupaHorario,
+} from './agenda';
+
+const consulta = {
+  paciente_nome: 'Maria Aparecida Silva',
+  data: '2026-12-03',
+  hora_inicio: '14:30:00',
+  prestador: 'Dr. Hernani',
+  unidade: 'Clínica Principal',
+};
+
+describe('horários da grade', () => {
+  it('converte hora em minutos, aceitando segundos do Postgres', () => {
+    expect(horaParaMinutos('08:00')).toBe(480);
+    expect(horaParaMinutos('14:30:00')).toBe(870);
+    expect(horaParaMinutos('00:00')).toBe(0);
+  });
+
+  it('converte minutos em hora com zero à esquerda', () => {
+    expect(minutosParaHora(480)).toBe('08:00');
+    expect(minutosParaHora(870)).toBe('14:30');
+    expect(minutosParaHora(65)).toBe('01:05');
+  });
+
+  it('ida e volta preservam o horário', () => {
+    for (const h of ['08:00', '09:30', '12:45', '19:00']) {
+      expect(minutosParaHora(horaParaMinutos(h))).toBe(h);
+    }
+  });
+
+  it('formata a data no fuso local, sem pular para o dia seguinte à noite', () => {
+    expect(formatarDataISO(new Date(2026, 0, 5))).toBe('2026-01-05');
+    // 23h em São Paulo já é dia seguinte em UTC; o ISO deve continuar no dia local
+    expect(formatarDataISO(new Date(2026, 11, 31, 23, 30))).toBe('2026-12-31');
+  });
+});
+
+describe('ocupaHorario', () => {
+  it('só agendamento desmarcado libera o horário', () => {
+    expect(ocupaHorario({ status: 'AGENDADO' })).toBe(true);
+    expect(ocupaHorario({ status: 'CONFIRMADO' })).toBe(true);
+    expect(ocupaHorario({ status: 'ATENDIDO' })).toBe(true);
+    expect(ocupaHorario({ status: 'FALTOU' })).toBe(true);
+    expect(ocupaHorario({ status: 'DESMARCADO' })).toBe(false);
+  });
+});
+
+describe('mensagens para o paciente', () => {
+  it('lembrete usa o primeiro nome, data em português e hora sem segundos', () => {
+    const texto = mensagemLembrete(consulta);
+    expect(texto).toBe(
+      'Olá Maria, lembramos da sua consulta odontológica com Dr. Hernani no dia 03/12/2026 às 14:30 (Clínica Principal). Podemos confirmar sua presença?'
+    );
+  });
+
+  it('lembrete com link pede confirmação pelo link', () => {
+    const texto = mensagemLembrete(consulta, 'https://exemplo.com/confirmar/abc');
+    expect(texto).toContain('Por favor, confirme ou desmarque pelo link: https://exemplo.com/confirmar/abc');
+    expect(texto).not.toContain('Podemos confirmar');
+  });
+
+  it('pedido de avaliação inclui clínica e link', () => {
+    const texto = mensagemAvaliacao(consulta, 'HGSOdonto', 'https://g.page/r/abc');
+    expect(texto.startsWith('Olá Maria! Aqui é da HGSOdonto')).toBe(true);
+    expect(texto.endsWith('https://g.page/r/abc')).toBe(true);
+  });
+});
+
+describe('formatarTelefoneWhatsApp', () => {
+  it('acrescenta o código do Brasil', () => {
+    expect(formatarTelefoneWhatsApp('(15) 99101-5380')).toBe('5515991015380');
+  });
+
+  it('não duplica o 55 e remove zeros de discagem', () => {
+    expect(formatarTelefoneWhatsApp('+55 15 99101-5380')).toBe('5515991015380');
+    expect(formatarTelefoneWhatsApp('015 99101-5380')).toBe('5515991015380');
+  });
+
+  it('devolve vazio sem número', () => {
+    expect(formatarTelefoneWhatsApp('')).toBe('');
+    expect(formatarTelefoneWhatsApp('---')).toBe('');
+  });
+});
