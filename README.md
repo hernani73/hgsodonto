@@ -1,5 +1,7 @@
 # HGSOdonto — gerenciador da clínica
 
+[![CI](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml/badge.svg)](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml)
+
 Sistema de gestão odontológica: painel, pacientes, prontuário com odontograma,
 anamnese, orçamentos, agenda com confirmação pelo paciente, exames, financeiro,
 comissões, estoque, cadastros e tabela de preços. Feito em Next.js 16 (App Router) +
@@ -43,7 +45,29 @@ Editor (o fim do arquivo mostra como agendar isso todo dia com `pg_cron`).
 2. Copie `.env.example` para `.env.local` e preencha (veja abaixo).
 3. `npm run dev` e abra <http://localhost:3000>.
 
-Antes de enviar mudanças: `npm run lint`, `npx tsc --noEmit` e `npm run build`.
+Antes de enviar mudanças: `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`.
+
+## Testes e CI
+
+Testes unitários com [Vitest](https://vitest.dev) ficam ao lado do código, em `src/lib/*.test.ts`:
+
+| Arquivo | O que garante |
+| --- | --- |
+| `cpf.test.ts` | Validação de CPF (dígitos verificadores, sequências repetidas) e máscaras de CPF e telefone |
+| `agenda.test.ts` | Conversão de horários da grade, texto dos lembretes e da avaliação, número do WhatsApp |
+| `prontuario.test.ts` | Idade em anos e meses, dentes válidos na notação FDI, datas de procedimentos importados |
+| `gestao.test.ts` | Parcelas do orçamento, alertas clínicos da anamnese e validade de 12 meses |
+| `equipe.test.ts` | Proteção das rotas `/api`: sem token → 401, quem não é da equipe → 403 |
+| `relatorios.test.ts` | Datas dos relatórios no fuso de São Paulo |
+
+```bash
+npm test            # roda uma vez
+npm run test:watch  # roda de novo a cada alteração
+```
+
+Os testes rodam no fuso `America/Sao_Paulo` e não acessam o Supabase. O GitHub Actions
+(`.github/workflows/ci.yml`) roda lint, tipos, testes e build em cada push na `main` e em
+cada pull request.
 
 ## Variáveis de ambiente
 
