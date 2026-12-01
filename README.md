@@ -1,6 +1,6 @@
 # HGSOdonto — gerenciador da clínica
 
-[![CI](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml/badge.svg)](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml)
+[![CI](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml?query=branch%3Amain)
 
 Sistema de gestão odontológica: painel, pacientes, prontuário com odontograma,
 anamnese, orçamentos, agenda com confirmação pelo paciente, exames, financeiro,
