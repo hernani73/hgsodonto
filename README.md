@@ -114,7 +114,7 @@ apenas nas rotas de `src/app/api` (através de `src/lib/supabase-servidor.ts`).
   lembrete, aguardando, confirmado, desmarcou).
 - **Orçamentos:** montados na aba Orçamentos do prontuário; o paciente recebe o
   link `/orcamento/<token>` (WhatsApp ou e-mail), onde vê, imprime e aprova.
-- **Procedimentos:** catálogo padrão em `src/lib/procedimentos.ts` (201 itens em 14
+- **Procedimentos:** catálogo padrão em `src/lib/procedimentos.ts` (205 itens em 15
   especialidades) mais os que a clínica cadastra na Tabela de Preços. Preços e
   prontuários se ligam pelo nome: não renomeie nem remova itens do catálogo padrão,
   só acrescente (o teste `procedimentos.test.ts` confere).
