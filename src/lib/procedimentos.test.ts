@@ -209,5 +209,6 @@ describe('procedimentos e regras do odontograma', () => {
   it('só os itens de extração marcam o dente como extraído', () => {
     const extracoes = todos.filter((n) => /extração|exodontia/i.test(n));
     expect(extracoes.every((n) => /^Extração /.test(n))).toBe(true);
+    expect(extracoes).toContain('Extração Atraumática (com Periótomo / Preservação Alveolar)');
   });
 });
