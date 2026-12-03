@@ -129,6 +129,7 @@ export const CATALOGO_ODONTOLOGICO: CategoriaProcedimentos[] = [
     itens: [
       'Extração Simples de Dente Permanente',
       'Extração com Odontossecção / Retalho',
+      'Extração Atraumática (com Periótomo / Preservação Alveolar)',
       'Extração de Raiz Residual',
       'Extração de Dente Semi-Incluso / Impactado',
       'Extração de Dente Incluso (Siso)',
