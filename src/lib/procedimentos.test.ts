@@ -137,9 +137,19 @@ describe('catálogo de procedimentos', () => {
     }
   });
 
+  it('reúne os procedimentos com laser na categoria Laserterapia', () => {
+    const laser = CATALOGO_ODONTOLOGICO.find((g) => g.especialidade === 'Laserterapia')!;
+    expect(laser.itens).toContain('Laserterapia de Baixa Potência (Parestesia / Mucosite / DTM)');
+    const foraDoGrupo = CATALOGO_ODONTOLOGICO.filter((g) => g.especialidade !== 'Laserterapia')
+      .flatMap((g) => g.itens)
+      .filter((n) => /laserterapia|com laser/i.test(n));
+    expect(foraDoGrupo).toEqual([]);
+  });
+
   it('marca os itens do catálogo como fixos', () => {
     expect(ehProcedimentoFixo('Radiografia Panorâmica')).toBe(true);
     expect(ehProcedimentoFixo('Coroa Total em Zircônia')).toBe(true);
+    expect(ehProcedimentoFixo('Laserterapia Pós-Cirúrgica (Analgesia e Reparo)')).toBe(true);
     expect(ehProcedimentoFixo('Procedimento da clínica')).toBe(false);
   });
 });
