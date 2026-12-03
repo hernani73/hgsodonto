@@ -53,7 +53,7 @@ export interface DetalhesProcedimento {
 export function tipoDetalhe(procedimento: string | null | undefined): TipoDetalhe | null {
   const p = (procedimento || '').toLowerCase();
   if (/endod[oô]nt|pulpectomia|tratamento de canal|trat\.? canal/.test(p)) return 'ENDODONTIA';
-  if (/implante/.test(p) && !/mini-?\s*implante|protocolo/.test(p)) return 'IMPLANTE';
+  if (/implante/.test(p) && !/mini-?\s*implante|protocolo|overdenture|manuten[cç][aã]o/.test(p)) return 'IMPLANTE';
   return null;
 }
 
