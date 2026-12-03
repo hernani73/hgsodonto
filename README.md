@@ -59,6 +59,7 @@ Testes unitários com [Vitest](https://vitest.dev) ficam ao lado do código, em 
 | `gestao.test.ts` | Parcelas do orçamento, alertas clínicos da anamnese e validade de 12 meses |
 | `equipe.test.ts` | Proteção das rotas `/api`: sem token → 401, quem não é da equipe → 403 |
 | `relatorios.test.ts` | Datas dos relatórios no fuso de São Paulo |
+| `procedimentos.test.ts` | Catálogo de procedimentos: nenhum nome antigo some ou muda, sem duplicados, especialidades renomeadas, variantes de canal e submenus do odontograma |
 
 ```bash
 npm test            # roda uma vez
@@ -113,6 +114,10 @@ apenas nas rotas de `src/app/api` (através de `src/lib/supabase-servidor.ts`).
   lembrete, aguardando, confirmado, desmarcou).
 - **Orçamentos:** montados na aba Orçamentos do prontuário; o paciente recebe o
   link `/orcamento/<token>` (WhatsApp ou e-mail), onde vê, imprime e aprova.
+- **Procedimentos:** catálogo padrão em `src/lib/procedimentos.ts` (201 itens em 14
+  especialidades) mais os que a clínica cadastra na Tabela de Preços. Preços e
+  prontuários se ligam pelo nome: não renomeie nem remova itens do catálogo padrão,
+  só acrescente (o teste `procedimentos.test.ts` confere).
 - **Comissões:** percentual do profissional (Cadastros) sobre o valor dos
   procedimentos que passaram a REALIZADO no mês (`realizado_em`, preenchido por
   trigger). Procedimentos sem profissional contam para o profissional padrão.
