@@ -110,7 +110,7 @@ export function AbaAnamnese({ pacienteId, pacienteNome, anamnese, onSalvo }: Aba
       <div className="flex flex-wrap items-center justify-between gap-3 sem-impressao">
         <div>
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
-            <ClipboardList size={18} className="text-marca-600" /> Anamnese
+            <ClipboardList size={22} className="text-marca-600" /> Anamnese
           </h2>
           <p className="text-xs text-slate-500">
             {anamnese ? (
@@ -129,11 +129,11 @@ export function AbaAnamnese({ pacienteId, pacienteNome, anamnese, onSalvo }: Aba
         <div className="flex gap-2">
           <button type="button" onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 border border-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg hover:bg-slate-50">
-            <Printer size={14} /> Imprimir
+            <Printer size={18} /> Imprimir
           </button>
           <button type="button" onClick={salvar} disabled={salvando}
             className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg disabled:opacity-50">
-            <Save size={14} /> {salvando ? 'Salvando...' : 'Salvar anamnese'}
+            <Save size={18} /> {salvando ? 'Salvando...' : 'Salvar anamnese'}
           </button>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function AbaAnamnese({ pacienteId, pacienteNome, anamnese, onSalvo }: Aba
         {alertas.length > 0 && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-3">
             <p className="text-xs font-bold text-red-700 flex items-center gap-1.5 mb-1">
-              <AlertTriangle size={14} /> Alertas clínicos
+              <AlertTriangle size={18} /> Alertas clínicos
             </p>
             <ul className="text-xs text-red-700 list-disc pl-5 space-y-0.5">
               {alertas.map((a) => <li key={a}>{a}</li>)}
@@ -160,7 +160,7 @@ export function AbaAnamnese({ pacienteId, pacienteNome, anamnese, onSalvo }: Aba
             <div key={r.pergunta_id} className="p-3 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2 items-start">
               <div className="text-sm text-slate-800">
                 {r.pergunta}
-                {r.gera_alerta && <span className="ml-1 text-[10px] font-bold text-red-500 align-top">ALERTA</span>}
+                {r.gera_alerta && <span className="ml-1 text-[12px] font-bold text-red-500 align-top">ALERTA</span>}
               </div>
               {r.tipo === 'SIM_NAO' ? (
                 <div className="flex items-center gap-1">

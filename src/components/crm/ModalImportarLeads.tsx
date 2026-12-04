@@ -330,8 +330,8 @@ export function ModalImportarLeads({ etapas, negociacoes, onFechar, onImportado 
     <div onClick={onFechar} className="fixed inset-0 bg-black/40 flex items-center justify-center p-2 sm:p-4 z-50">
       <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-3xl max-h-[92vh] flex flex-col text-xs">
         <div className="bg-marca-600 text-white px-4 py-2.5 flex items-center justify-between rounded-t-xl">
-          <span className="font-bold text-sm flex items-center gap-1.5"><Download size={15} /> Importar leads</span>
-          <button type="button" onClick={onFechar} className="p-1 hover:bg-white/15 rounded"><X size={16} /></button>
+          <span className="font-bold text-sm flex items-center gap-1.5"><Download size={19} /> Importar leads</span>
+          <button type="button" onClick={onFechar} className="p-1 hover:bg-white/15 rounded"><X size={20} /></button>
         </div>
 
         <div className="px-4 pt-3 flex flex-wrap gap-1.5">
@@ -362,7 +362,7 @@ export function ModalImportarLeads({ etapas, negociacoes, onFechar, onImportado 
                 value={textoPlanilha}
                 onChange={(e) => setTextoPlanilha(e.target.value)}
                 placeholder={'Maria Silva; (15) 99999-0000; maria@email.com; Instagram; Clareamento; 900\nJoão Souza; (15) 98888-1111'}
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 min-h-[110px] font-mono text-[11px] focus:outline-none focus:border-marca-600"
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 min-h-[110px] font-mono text-[13px] focus:outline-none focus:border-marca-600"
               />
               <label className="flex items-center gap-2 font-semibold text-slate-700">
                 Origem quando a linha não informar:

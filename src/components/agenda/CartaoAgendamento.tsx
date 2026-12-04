@@ -27,7 +27,7 @@ function formatarMomento(iso: string): string {
 
 /** Selo colorido da situação de confirmação da consulta. */
 function SeloConfirmacao({ item }: { item: Agendamento }) {
-  const base = 'text-[10px] font-bold border px-1.5 py-0.5 rounded';
+  const base = 'text-[12px] font-bold border px-1.5 py-0.5 rounded';
   switch (item.status) {
     case 'CONFIRMADO':
       return (
@@ -98,7 +98,7 @@ export function CartaoAgendamento({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <User size={16} className="text-slate-500" />
+              <User size={20} className="text-slate-500" />
             )}
           </div>
         )}
@@ -107,15 +107,15 @@ export function CartaoAgendamento({
           <span className={`font-extrabold ${desmarcado ? 'line-through' : ''}`}>
             {item.hora_inicio.slice(0, 5)} – {horaFim}
           </span>
-          {ehCompromisso && <BellRing size={13} className="text-slate-700 shrink-0" />}
+          {ehCompromisso && <BellRing size={16} className="text-slate-700 shrink-0" />}
           <span className={`font-bold ${desmarcado ? 'line-through' : ''}`}>{item.paciente_nome}</span>
           {!ehCompromisso && item.paciente_id && (
             <Link
               href={`/pacientes/${item.paciente_id}`}
               title="Abrir prontuário e tirar foto do paciente"
-              className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-marca-700 text-white px-2 py-0.5 rounded hover:bg-marca-800 transition"
+              className="inline-flex items-center gap-0.5 text-[12px] font-bold bg-marca-700 text-white px-2 py-0.5 rounded hover:bg-marca-800 transition"
             >
-              Ficha <ExternalLink size={10} />
+              Ficha <ExternalLink size={13} />
             </Link>
           )}
           {!ehCompromisso && !desmarcado && temTelefone && (
@@ -123,9 +123,9 @@ export function CartaoAgendamento({
               type="button"
               onClick={() => onWhatsApp(item)}
               title="Enviar lembrete com link de confirmação via WhatsApp"
-              className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded hover:bg-emerald-700 transition"
+              className="inline-flex items-center gap-1 text-[12px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded hover:bg-emerald-700 transition"
             >
-              <MessageCircle size={10} /> WhatsApp
+              <MessageCircle size={13} /> WhatsApp
             </button>
           )}
           {!ehCompromisso && !desmarcado && temEmail && (
@@ -133,9 +133,9 @@ export function CartaoAgendamento({
               type="button"
               onClick={() => onEmail(item)}
               title={`Enviar lembrete com link de confirmação para ${item.pacientes?.email}`}
-              className="inline-flex items-center gap-1 text-[10px] font-bold bg-sky-600 text-white px-2 py-0.5 rounded hover:bg-sky-700 transition"
+              className="inline-flex items-center gap-1 text-[12px] font-bold bg-sky-600 text-white px-2 py-0.5 rounded hover:bg-sky-700 transition"
             >
-              <Mail size={10} /> E-mail
+              <Mail size={13} /> E-mail
             </button>
           )}
           {!ehCompromisso && item.status === 'ATENDIDO' && temTelefone && (
@@ -143,16 +143,16 @@ export function CartaoAgendamento({
               type="button"
               onClick={() => onPedirAvaliacao(item)}
               title="Pedir ao paciente uma avaliação no Google via WhatsApp"
-              className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded hover:bg-amber-600 transition"
+              className="inline-flex items-center gap-1 text-[12px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded hover:bg-amber-600 transition"
             >
-              <Star size={10} /> Avaliação
+              <Star size={13} /> Avaliação
             </button>
           )}
           {!ehCompromisso && <SeloConfirmacao item={item} />}
           <span className="text-slate-700">
             | {item.procedimento.replace('COMPROMISSO • ', '')} ({item.duracao_minutos} min)
           </span>
-          <span className="text-[10px] font-semibold bg-white/70 px-1.5 py-0.5 rounded text-slate-700">
+          <span className="text-[12px] font-semibold bg-white/70 px-1.5 py-0.5 rounded text-slate-700">
             {item.prestador}
           </span>
         </div>
@@ -164,7 +164,7 @@ export function CartaoAgendamento({
             value={item.status}
             onChange={(e) => onAlterarStatus(item, e.target.value as StatusAgendamento)}
             title="Alterar situação"
-            className="text-[10px] font-semibold bg-white/80 border border-black/15 rounded px-1 py-0.5"
+            className="text-[12px] font-semibold bg-white/80 border border-black/15 rounded px-1 py-0.5"
           >
             {(Object.keys(ROTULO_STATUS_AGENDAMENTO) as StatusAgendamento[]).map((s) => (
               <option key={s} value={s}>
@@ -179,7 +179,7 @@ export function CartaoAgendamento({
           title="Excluir agendamento"
           className="p-1.5 text-slate-700 hover:text-red-700 rounded"
         >
-          <Trash2 size={15} />
+          <Trash2 size={19} />
         </button>
       </div>
     </div>

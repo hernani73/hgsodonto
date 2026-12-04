@@ -80,17 +80,17 @@ export default function ConfirmarConsultaPage() {
               </p>
               <ul className="space-y-2 text-sm text-slate-700">
                 <li className="flex items-center gap-2">
-                  <CalendarCheck size={16} className="text-marca-600" />
+                  <CalendarCheck size={20} className="text-marca-600" />
                   <span className="capitalize">{dataExtenso}</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Clock size={16} className="text-marca-600" /> {resumo.hora}
+                  <Clock size={20} className="text-marca-600" /> {resumo.hora}
                 </li>
                 <li className="flex items-center gap-2">
-                  <Stethoscope size={16} className="text-marca-600" /> {resumo.prestador}
+                  <Stethoscope size={20} className="text-marca-600" /> {resumo.prestador}
                 </li>
                 <li className="flex items-center gap-2">
-                  <MapPin size={16} className="text-marca-600" /> {resumo.unidade}
+                  <MapPin size={20} className="text-marca-600" /> {resumo.unidade}
                 </li>
               </ul>
 
@@ -114,7 +114,7 @@ export default function ConfirmarConsultaPage() {
                       onClick={() => responder('confirmar')}
                       className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
-                      <CalendarCheck size={18} /> Confirmar presença
+                      <CalendarCheck size={22} /> Confirmar presença
                     </button>
                   )}
                   {resumo.status !== 'DESMARCADO' &&
@@ -145,7 +145,7 @@ export default function ConfirmarConsultaPage() {
                         onClick={() => setConfirmandoDesmarcar(true)}
                         className="w-full border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold py-3 rounded-lg inline-flex items-center justify-center gap-2"
                       >
-                        <CalendarX size={18} /> Não poderei ir (desmarcar)
+                        <CalendarX size={22} /> Não poderei ir (desmarcar)
                       </button>
                     ))}
                 </div>

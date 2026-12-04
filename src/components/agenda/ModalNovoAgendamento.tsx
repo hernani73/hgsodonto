@@ -196,7 +196,7 @@ export function ModalNovoAgendamento({
       <div className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-md overflow-visible">
         <div className="bg-marca-600 text-white px-4 py-3 flex items-center justify-between rounded-t-xl">
           <span className="font-bold text-sm flex items-center gap-2">
-            <CalendarIcon size={16} />
+            <CalendarIcon size={20} />
             {categoriaModal === 'paciente' ? 'Agendar Paciente' : 'Agendar Compromisso'} (
             {data.toLocaleDateString('pt-BR')} às {horaModal})
           </span>
@@ -205,7 +205,7 @@ export function ModalNovoAgendamento({
             onClick={onFechar}
             className="p-1 hover:bg-marca-700 rounded"
           >
-            <X size={16} />
+            <X size={20} />
           </button>
         </div>
 
@@ -220,7 +220,7 @@ export function ModalNovoAgendamento({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <User size={13} /> Agendar Paciente
+              <User size={16} /> Agendar Paciente
             </button>
             <button
               type="button"
@@ -231,7 +231,7 @@ export function ModalNovoAgendamento({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <BellRing size={13} /> Agendar Compromisso
+              <BellRing size={16} /> Agendar Compromisso
             </button>
           </div>
 
@@ -242,14 +242,14 @@ export function ModalNovoAgendamento({
                   Paciente (digite para buscar ou cadastrar avulso)
                 </label>
                 {pacienteIdSelecionado && (
-                  <span className="text-[10px] font-bold bg-marca-100 text-marca-800 px-1.5 py-0.5 rounded">
+                  <span className="text-[12px] font-bold bg-marca-100 text-marca-800 px-1.5 py-0.5 rounded">
                     Ficha vinculada ✓
                   </span>
                 )}
               </div>
 
               <div className="relative">
-                <User size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <User size={18} className="absolute left-2.5 top-2.5 text-slate-400" />
                 <input
                   type="text"
                   required
@@ -278,7 +278,7 @@ export function ModalNovoAgendamento({
                     title="Limpar paciente"
                     className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
                   >
-                    <X size={14} />
+                    <X size={18} />
                   </button>
                 )}
               </div>
@@ -307,18 +307,18 @@ export function ModalNovoAgendamento({
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <User size={13} className="text-slate-400" />
+                              <User size={16} className="text-slate-400" />
                             )}
                           </div>
                           <div className="truncate">
                             <div className="text-xs font-bold text-slate-800 truncate">{pac.nome}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[13px] text-slate-500">
                               {pac.telefone ? `Tel: ${pac.telefone}` : 'Sem telefone'}
                               {pac.cpf ? ` • CPF: ${pac.cpf}` : ''}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-marca-700 bg-marca-100 px-2 py-0.5 rounded shrink-0">
+                        <span className="text-[12px] font-bold text-marca-700 bg-marca-100 px-2 py-0.5 rounded shrink-0">
                           Selecionar
                         </span>
                       </button>
@@ -337,7 +337,7 @@ export function ModalNovoAgendamento({
                 Assunto / Local (Opcional)
               </label>
               <div className="relative">
-                <Building2 size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <Building2 size={18} className="absolute left-2.5 top-2.5 text-slate-400" />
                 <input
                   type="text"
                   autoFocus
@@ -374,7 +374,7 @@ export function ModalNovoAgendamento({
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Horário</label>
               <div className="relative">
-                <Clock size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <Clock size={18} className="absolute left-2.5 top-2.5 text-slate-400" />
                 <select
                   value={horaModal}
                   onChange={(e) => setHoraModal(e.target.value)}
@@ -452,7 +452,7 @@ export function ModalNovoAgendamento({
               disabled={salvando}
               className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition disabled:opacity-50"
             >
-              <Check size={14} /> {salvando ? 'Salvando...' : 'Confirmar Agendamento'}
+              <Check size={18} /> {salvando ? 'Salvando...' : 'Confirmar Agendamento'}
             </button>
           </div>
         </form>

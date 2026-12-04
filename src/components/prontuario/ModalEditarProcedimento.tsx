@@ -114,7 +114,7 @@ export function ModalEditarProcedimento({ registro, onFechar, onSalvo }: ModalEd
         <div className="bg-marca-600 text-white px-4 py-3 flex items-center justify-between rounded-t-xl">
           <span className="font-bold text-sm">Editar procedimento</span>
           <button type="button" onClick={onFechar} className="p-1 hover:bg-white/15 rounded">
-            <X size={16} />
+            <X size={20} />
           </button>
         </div>
 
@@ -196,7 +196,7 @@ export function ModalEditarProcedimento({ registro, onFechar, onSalvo }: ModalEd
                       status === v ? 'bg-white text-marca-600 shadow-2xs' : 'text-slate-500'
                     }`}
                   >
-                    <Icone size={12} /> {rotulo}
+                    <Icone size={15} /> {rotulo}
                   </button>
                 ))}
               </div>
@@ -232,7 +232,7 @@ export function ModalEditarProcedimento({ registro, onFechar, onSalvo }: ModalEd
               disabled={salvando}
               className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white px-4 py-2 rounded-lg font-bold transition disabled:opacity-50"
             >
-              <Check size={14} /> {salvando ? 'Salvando...' : 'Salvar alterações'}
+              <Check size={18} /> {salvando ? 'Salvando...' : 'Salvar alterações'}
             </button>
           </div>
         </form>

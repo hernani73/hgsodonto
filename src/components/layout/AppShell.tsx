@@ -66,17 +66,17 @@ function iniciais(nome: string): string {
 function Marca({ recolhido }: { recolhido?: boolean }) {
   return (
     <Link href="/agenda" className="flex items-center gap-2.5 min-w-0" title="HGSOdonto">
-      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-marca-400 to-marca-700 flex items-center justify-center shrink-0 shadow-sm">
-        <svg viewBox="0 0 24 24" className="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-marca-400 to-marca-700 flex items-center justify-center shrink-0 shadow-sm">
+        <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M7.5 3.5c-2.2 0-4 1.8-4 4.3 0 2 .8 3.4 1.4 5 .7 1.9.8 7.7 2.9 7.7 1.7 0 1.6-4.5 2.3-5.8.4-.8 1.4-.8 1.8 0 .7 1.3.6 5.8 2.3 5.8 2.1 0 2.2-5.8 2.9-7.7.6-1.6 1.4-3 1.4-5 0-2.5-1.8-4.3-4-4.3-1.6 0-2.4.9-4.5.9S9.1 3.5 7.5 3.5Z" />
         </svg>
       </span>
       {!recolhido && (
         <span className="leading-tight min-w-0">
-          <span className="block text-[15px] font-bold tracking-tight text-white">
+          <span className="block text-[17px] font-bold tracking-tight text-white">
             HGS<span className="text-marca-300 font-semibold">Odonto</span>
           </span>
-          <span className="block text-[10px] text-slate-400 truncate">Gestão odontológica</span>
+          <span className="block text-[12px] text-slate-400 truncate">Gestão odontológica</span>
         </span>
       )}
     </Link>
@@ -99,7 +99,7 @@ function MenuLateral({
           {recolhido ? (
             <div className="mx-2 mb-2 border-t border-menu-borda" />
           ) : (
-            <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="px-2.5 mb-1.5 text-[12px] font-semibold uppercase tracking-wider text-slate-500">
               {grupo.titulo}
             </p>
           )}
@@ -114,15 +114,15 @@ function MenuLateral({
                     onClick={onNavegar}
                     title={recolhido ? item.rotulo : item.descricao}
                     aria-current={ativo ? 'page' : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg text-[13px] transition-colors ${
-                      recolhido ? 'justify-center h-10' : 'px-2.5 py-2'
+                    className={`group relative flex items-center gap-3.5 rounded-xl text-[15px] transition-colors ${
+                      recolhido ? 'justify-center h-14' : 'px-3 py-2.5'
                     } ${
                       ativo
                         ? 'bg-marca-600 text-white font-semibold shadow-sm shadow-marca-950/40'
                         : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                     }`}
                   >
-                    <Icone className={`w-[18px] h-[18px] shrink-0 ${ativo ? '' : 'text-slate-400 group-hover:text-white'}`} />
+                    <Icone className={`w-7 h-7 shrink-0 ${ativo ? '' : 'text-slate-400 group-hover:text-white'}`} />
                     {!recolhido && <span className="truncate">{item.rotulo}</span>}
                   </Link>
                 </li>
@@ -153,11 +153,11 @@ function BotaoNovo() {
       <button
         type="button"
         onClick={() => setAberto((a) => !a)}
-        className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-semibold pl-2.5 pr-2 py-2 rounded-lg shadow-sm transition-colors"
+        className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-sm font-semibold pl-3 pr-2.5 py-2.5 rounded-lg shadow-sm transition-colors"
       >
-        <Plus size={15} />
+        <Plus size={19} />
         <span className="hidden sm:inline">Novo</span>
-        <ChevronDown size={13} className="opacity-80" />
+        <ChevronDown size={16} className="opacity-80" />
       </button>
       {aberto && (
         <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-xl shadow-xl ring-1 ring-slate-900/10 p-1.5 z-50">
@@ -170,8 +170,8 @@ function BotaoNovo() {
                 onClick={() => setAberto(false)}
                 className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-slate-700 hover:bg-marca-50 hover:text-marca-800"
               >
-                <span className="w-7 h-7 rounded-lg bg-marca-50 text-marca-600 flex items-center justify-center">
-                  <Icone size={14} />
+                <span className="w-9 h-9 rounded-lg bg-marca-50 text-marca-600 flex items-center justify-center">
+                  <Icone size={18} />
                 </span>
                 <span className="font-medium">{a.rotulo}</span>
               </Link>
@@ -206,27 +206,27 @@ function MenuUsuario({ usuario, onSair }: { usuario: Usuario | null; onSair: () 
         title={nome}
         className="flex items-center gap-2 rounded-full sm:rounded-lg sm:pl-1 sm:pr-2 sm:py-1 hover:bg-slate-100 transition-colors"
       >
-        <span className="w-8 h-8 rounded-full bg-marca-100 text-marca-700 text-xs font-bold flex items-center justify-center">
+        <span className="w-10 h-10 rounded-full bg-marca-100 text-marca-700 text-sm font-bold flex items-center justify-center">
           {iniciais(nome)}
         </span>
         <span className="hidden lg:block text-left leading-tight max-w-40">
           <span className="block text-xs font-semibold text-slate-700 truncate">{usuario?.nome || 'Minha conta'}</span>
-          <span className="block text-[10px] text-slate-400 truncate">{usuario?.email}</span>
+          <span className="block text-[12px] text-slate-400 truncate">{usuario?.email}</span>
         </span>
-        <ChevronDown size={13} className="hidden lg:block text-slate-400" />
+        <ChevronDown size={16} className="hidden lg:block text-slate-400" />
       </button>
       {aberto && (
         <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl ring-1 ring-slate-900/10 p-1.5 z-50">
           <div className="px-2.5 py-2 border-b border-slate-100 mb-1">
             <p className="text-xs font-semibold text-slate-700 truncate">{usuario?.nome || 'Minha conta'}</p>
-            <p className="text-[11px] text-slate-400 truncate">{usuario?.email}</p>
+            <p className="text-[13px] text-slate-400 truncate">{usuario?.email}</p>
           </div>
           <button
             type="button"
             onClick={onSair}
             className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-red-600 hover:bg-red-50"
           >
-            <LogOut size={14} /> Sair do sistema
+            <LogOut size={18} /> Sair do sistema
           </button>
         </div>
       )}
@@ -310,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Menu lateral (computador): só ícones; abre por cima ao passar o mouse, ou fica fixado aberto */}
       <div
         className={`hidden md:block relative shrink-0 transition-[width] duration-200 ${
-          fixado ? 'w-60' : 'w-[4.25rem]'
+          fixado ? 'w-64' : 'w-20'
         }`}
       >
         <aside
@@ -321,10 +321,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) fecharMenuFlutuante();
           }}
           className={`absolute inset-y-0 left-0 z-40 flex flex-col bg-menu text-white transition-[width,box-shadow] duration-200 ${
-            expandido ? 'w-60' : 'w-[4.25rem]'
+            expandido ? 'w-64' : 'w-20'
           } ${flutuando ? 'shadow-2xl shadow-slate-900/40' : ''}`}
         >
-          <div className={`h-14 flex items-center border-b border-menu-borda ${expandido ? 'px-4' : 'justify-center'}`}>
+          <div className={`h-16 flex items-center border-b border-menu-borda ${expandido ? 'px-4' : 'justify-center'}`}>
             <Marca recolhido={!expandido} />
           </div>
           <MenuLateral pathname={pathname} recolhido={!expandido} onNavegar={() => setSobreMenu(false)} />
@@ -336,7 +336,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               expandido ? 'px-5' : 'justify-center'
             }`}
           >
-            {fixado ? <PinOff size={16} /> : <Pin size={16} />}
+            {fixado ? <PinOff size={20} /> : <Pin size={20} />}
             {expandido && (fixado ? 'Soltar menu' : 'Fixar menu aberto')}
           </button>
         </aside>
@@ -347,10 +347,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setGavetaAberta(false)} />
           <aside className="relative w-72 max-w-[85vw] bg-menu text-white flex flex-col shadow-2xl">
-            <div className="h-14 flex items-center justify-between px-4 border-b border-menu-borda">
+            <div className="h-16 flex items-center justify-between px-4 border-b border-menu-borda">
               <Marca />
               <button type="button" onClick={() => setGavetaAberta(false)} className="p-1.5 text-slate-400 hover:text-white">
-                <X size={18} />
+                <X size={22} />
               </button>
             </div>
             <MenuLateral pathname={pathname} recolhido={false} onNavegar={() => setGavetaAberta(false)} />
@@ -360,37 +360,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Barra superior */}
-        <header className="h-14 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center gap-3 px-3 md:px-5 shrink-0 z-30">
+        <header className="h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center gap-3 px-3 md:px-5 shrink-0 z-30">
           <button
             type="button"
             onClick={() => setGavetaAberta(true)}
             className="md:hidden p-2 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100"
             title="Abrir menu"
           >
-            <Menu size={19} />
+            <Menu size={22} />
           </button>
 
           <div className="min-w-0 flex items-center gap-2.5">
             {IconeTela && (
-              <span className="hidden sm:flex w-8 h-8 rounded-lg bg-marca-50 text-marca-600 items-center justify-center shrink-0">
-                <IconeTela size={16} />
+              <span className="hidden sm:flex w-11 h-11 rounded-xl bg-marca-50 text-marca-600 items-center justify-center shrink-0">
+                <IconeTela size={26} />
               </span>
             )}
             <div className="min-w-0 leading-tight">
-              {grupo && <p className="hidden sm:block text-[10px] font-medium uppercase tracking-wider text-slate-400">{grupo}</p>}
-              <p className="text-sm font-semibold text-slate-800 truncate">{tela?.rotulo ?? 'HGSOdonto'}</p>
+              {grupo && <p className="hidden sm:block text-[12px] font-medium uppercase tracking-wider text-slate-400">{grupo}</p>}
+              <p className="text-base font-semibold text-slate-800 truncate">{tela?.rotulo ?? 'HGSOdonto'}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setBuscaAberta(true)}
-            className="ml-auto md:ml-6 flex items-center gap-2 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white hover:border-marca-300 text-slate-400 text-xs transition-colors md:flex-1 md:max-w-md"
+            className="ml-auto md:ml-6 flex items-center gap-2 h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white hover:border-marca-300 text-slate-400 text-xs transition-colors md:flex-1 md:max-w-md"
             title="Buscar (Ctrl+K)"
           >
-            <Search size={15} />
+            <Search size={19} />
             <span className="hidden md:inline flex-1 text-left truncate">Buscar paciente, tela ou ação...</span>
-            <kbd className="hidden md:inline text-[10px] font-sans px-1.5 py-0.5 rounded border border-slate-200 bg-white text-slate-500">
+            <kbd className="hidden md:inline text-[12px] font-sans px-1.5 py-0.5 rounded border border-slate-200 bg-white text-slate-500">
               Ctrl K
             </kbd>
           </button>
@@ -417,8 +417,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ativo ? 'text-marca-600 font-semibold' : 'text-slate-500'
               }`}
             >
-              <Icone size={20} strokeWidth={ativo ? 2.4 : 1.9} />
-              <span className="text-[10px]">{it.rotulo}</span>
+              <Icone size={24} strokeWidth={ativo ? 2.4 : 1.9} />
+              <span className="text-[12px]">{it.rotulo}</span>
             </Link>
           );
         })}
@@ -427,8 +427,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setGavetaAberta(true)}
           className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg min-w-14 text-slate-500"
         >
-          <Menu size={20} strokeWidth={1.9} />
-          <span className="text-[10px]">Mais</span>
+          <Menu size={24} strokeWidth={1.9} />
+          <span className="text-[12px]">Mais</span>
         </button>
       </nav>
 

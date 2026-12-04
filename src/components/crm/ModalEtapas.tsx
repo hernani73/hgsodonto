@@ -87,7 +87,7 @@ export function ModalEtapas({ etapas, contagem, onFechar, onSalvo }: ModalEtapas
         <div className="bg-marca-600 text-white px-4 py-2.5 flex items-center justify-between rounded-t-xl">
           <span className="font-bold text-sm">Etapas do funil</span>
           <button type="button" onClick={onFechar} className="p-1 hover:bg-white/15 rounded">
-            <X size={16} />
+            <X size={20} />
           </button>
         </div>
         <div className="p-4 space-y-2 max-h-[70vh] overflow-auto">
@@ -95,10 +95,10 @@ export function ModalEtapas({ etapas, contagem, onFechar, onSalvo }: ModalEtapas
             <div key={l.id ?? `nova-${i}`} className="flex flex-wrap items-center gap-2 border border-slate-200 rounded p-2">
               <div className="flex flex-col">
                 <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} className="text-slate-500 hover:text-marca-700 disabled:opacity-30">
-                  <ArrowUp size={13} />
+                  <ArrowUp size={16} />
                 </button>
                 <button type="button" onClick={() => mover(i, 1)} disabled={i === linhas.length - 1} className="text-slate-500 hover:text-marca-700 disabled:opacity-30">
-                  <ArrowDown size={13} />
+                  <ArrowDown size={16} />
                 </button>
               </div>
               <input
@@ -129,7 +129,7 @@ export function ModalEtapas({ etapas, contagem, onFechar, onSalvo }: ModalEtapas
               </div>
               <span className="text-slate-400 w-14 text-right">{l.id ? `${contagem[l.id] ?? 0} card(s)` : 'nova'}</span>
               <button type="button" onClick={() => remover(i)} title="Excluir etapa" className="text-slate-500 hover:text-red-600">
-                <Trash2 size={14} />
+                <Trash2 size={18} />
               </button>
             </div>
           ))}
@@ -138,7 +138,7 @@ export function ModalEtapas({ etapas, contagem, onFechar, onSalvo }: ModalEtapas
             onClick={() => setLinhas((ls) => [...ls, { nome: 'Nova etapa', cor: CORES_ETAPA[0], tipo: 'ABERTA', ordem: ls.length + 1 }])}
             className="inline-flex items-center gap-1 text-marca-600 font-bold hover:underline"
           >
-            <Plus size={13} /> Adicionar etapa
+            <Plus size={16} /> Adicionar etapa
           </button>
           {erro && <p className="text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{erro}</p>}
         </div>

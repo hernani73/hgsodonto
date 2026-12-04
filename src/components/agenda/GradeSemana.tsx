@@ -49,7 +49,7 @@ function CartaoCompacto({ item, onAbrir }: { item: Agendamento; onAbrir: () => v
       }}
       title={`${item.hora_inicio.slice(0, 5)}–${horaFim} ${item.paciente_nome}\n${procedimento} (${item.duracao_minutos} min)\n${item.prestador} · ${item.unidade}\n${compromisso ? 'Compromisso' : ROTULO_STATUS_AGENDAMENTO[item.status]}\nClique para abrir o dia.`}
       style={{ backgroundColor: desmarcado ? '#f1f5f9' : item.cor || '#fef08a' }}
-      className={`w-full text-left rounded px-1.5 py-1 border text-[11px] leading-tight text-slate-900 hover:brightness-95 ${
+      className={`w-full text-left rounded px-1.5 py-1 border text-[13px] leading-tight text-slate-900 hover:brightness-95 ${
         compromisso
           ? 'border-l-4 border-l-slate-700 border-black/15'
           : desmarcado
@@ -58,7 +58,7 @@ function CartaoCompacto({ item, onAbrir }: { item: Agendamento; onAbrir: () => v
       }`}
     >
       <div className={`flex items-center gap-1 font-bold truncate ${desmarcado ? 'line-through' : ''}`}>
-        {compromisso && <BellRing size={10} className="shrink-0" />}
+        {compromisso && <BellRing size={13} className="shrink-0" />}
         <span className="shrink-0">{item.hora_inicio.slice(0, 5)}</span>
         <span className="truncate">
           {situacao}
@@ -135,12 +135,12 @@ export function GradeSemana({
                   {NOMES_DIAS[dia.getDay()]} {String(dia.getDate()).padStart(2, '0')}/
                   {String(dia.getMonth() + 1).padStart(2, '0')}
                   {ehHoje && (
-                    <span className="ml-1 text-[9px] uppercase bg-marca-600 text-white px-1 rounded">
+                    <span className="ml-1 text-[11px] uppercase bg-marca-600 text-white px-1 rounded">
                       hoje
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[12px] text-slate-500">
                   {consultas} consulta(s)
                   {compromissos > 0 && ` · ${compromissos} compromisso(s)`}
                 </div>
@@ -153,7 +153,7 @@ export function GradeSemana({
           const minAtual = horaParaMinutos(hora);
           return (
             <div key={hora} className={`${colunas} border-b border-slate-200 min-h-[40px]`}>
-              <div className="border-r border-slate-200 bg-slate-50/60 px-1.5 py-2 text-right text-[11px] font-semibold text-slate-500">
+              <div className="border-r border-slate-200 bg-slate-50/60 px-1.5 py-2 text-right text-[13px] font-semibold text-slate-500">
                 {hora}
               </div>
               {dias.map((dia) => {
@@ -185,7 +185,7 @@ export function GradeSemana({
                         key={`${item.id}-${hora}`}
                         style={{ backgroundColor: item.cor || '#fef08a' }}
                         title={`Continuação: ${item.paciente_nome}`}
-                        className={`rounded px-1.5 py-0.5 opacity-60 text-[10px] text-slate-800 truncate border border-dashed ${
+                        className={`rounded px-1.5 py-0.5 opacity-60 text-[12px] text-slate-800 truncate border border-dashed ${
                           ehCompromisso(item) ? 'border-l-4 border-l-slate-700 border-black/20' : 'border-black/15'
                         }`}
                       >
@@ -193,8 +193,8 @@ export function GradeSemana({
                       </div>
                     ))}
                     {!ocupado && iniciando.length === 0 && (
-                      <span className="opacity-0 group-hover:opacity-100 text-[10px] text-marca-600 px-1 py-1 flex items-center gap-0.5">
-                        <Plus size={11} /> {hora}
+                      <span className="opacity-0 group-hover:opacity-100 text-[12px] text-marca-600 px-1 py-1 flex items-center gap-0.5">
+                        <Plus size={14} /> {hora}
                       </span>
                     )}
                   </div>

@@ -59,7 +59,7 @@ export default function CadastrosPage() {
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              <Icone size={14} /> {a.rotulo}
+              <Icone size={18} /> {a.rotulo}
             </button>
           );
         })}
@@ -97,7 +97,7 @@ function Modal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b">
           <h2 className="font-bold text-slate-800 text-sm">{titulo}</h2>
           <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700">
-            <X size={18} />
+            <X size={22} />
           </button>
         </div>
         <div className="p-5">{children}</div>
@@ -185,13 +185,13 @@ function CadastroProfissionais() {
           onClick={() => setForm({ ...PROFISSIONAL_VAZIO })}
           className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg"
         >
-          <Plus size={15} /> Novo profissional
+          <Plus size={19} /> Novo profissional
         </button>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[10px]">
+          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[12px]">
             <tr>
               <th className="text-left px-4 py-2.5">Nome na agenda</th>
               <th className="text-left px-4 py-2.5">CRO / Especialidade</th>
@@ -214,7 +214,7 @@ function CadastroProfissionais() {
                       <span className="w-3 h-3 rounded-sm border border-black/20" style={{ backgroundColor: p.cor }} />
                       <span className="font-bold text-slate-800">{p.nome}</span>
                       {p.padrao && (
-                        <span className="text-[10px] font-bold bg-marca-100 text-marca-800 px-1.5 py-0.5 rounded">Padrão</span>
+                        <span className="text-[12px] font-bold bg-marca-100 text-marca-800 px-1.5 py-0.5 rounded">Padrão</span>
                       )}
                     </div>
                     {p.nome_completo && <div className="text-slate-500 mt-0.5">{p.nome_completo}</div>}
@@ -231,10 +231,10 @@ function CadastroProfissionais() {
                   <td className="px-4 py-2.5 text-center">{p.ativo ? 'Ativo' : 'Inativo'}</td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     <button type="button" onClick={() => setForm({ ...p })} className="p-1.5 text-slate-500 hover:text-marca-700" title="Editar">
-                      <Pencil size={14} />
+                      <Pencil size={18} />
                     </button>
                     <button type="button" onClick={() => excluir(p)} className="p-1.5 text-slate-400 hover:text-red-600" title="Excluir">
-                      <Trash2 size={14} />
+                      <Trash2 size={18} />
                     </button>
                   </td>
                 </tr>
@@ -243,7 +243,7 @@ function CadastroProfissionais() {
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         O <strong>profissional padrão</strong> recebe, para fins de comissão, os procedimentos lançados sem
         profissional (inclusive os importados do Easy Dental).
       </p>
@@ -375,13 +375,13 @@ function CadastroConvenios() {
       <div className="flex justify-end">
         <button type="button" onClick={() => setForm({ ...CONVENIO_VAZIO })}
           className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
-          <Plus size={15} /> Novo convênio
+          <Plus size={19} /> Novo convênio
         </button>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[10px]">
+          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[12px]">
             <tr>
               <th className="text-left px-4 py-2.5">Convênio</th>
               <th className="text-left px-4 py-2.5">Contato</th>
@@ -409,10 +409,10 @@ function CadastroConvenios() {
                   <td className="px-4 py-2.5 text-center">{c.ativo ? 'Ativo' : 'Inativo'}</td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     <button type="button" onClick={() => setForm({ ...c })} className="p-1.5 text-slate-500 hover:text-marca-700" title="Editar">
-                      <Pencil size={14} />
+                      <Pencil size={18} />
                     </button>
                     <button type="button" onClick={() => excluir(c)} className="p-1.5 text-slate-400 hover:text-red-600" title="Excluir">
-                      <Trash2 size={14} />
+                      <Trash2 size={18} />
                     </button>
                   </td>
                 </tr>
@@ -421,7 +421,7 @@ function CadastroConvenios() {
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         O desconto padrão é aplicado automaticamente sobre a tabela de preços nos orçamentos de convênio.
       </p>
 
@@ -575,7 +575,7 @@ function CadastroPerguntas() {
           Gera alerta
         </label>
         <button type="submit" className="inline-flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-lg">
-          <Plus size={15} /> Adicionar
+          <Plus size={19} /> Adicionar
         </button>
       </form>
 
@@ -588,8 +588,8 @@ function CadastroPerguntas() {
           perguntas.map((p, i) => (
             <div key={p.id} className={`p-3 flex flex-wrap items-center gap-3 ${p.ativo ? '' : 'opacity-50'}`}>
               <div className="flex flex-col">
-                <button type="button" onClick={() => mover(i, -1)} className="text-slate-400 hover:text-slate-700" title="Subir"><ArrowUp size={13} /></button>
-                <button type="button" onClick={() => mover(i, 1)} className="text-slate-400 hover:text-slate-700" title="Descer"><ArrowDown size={13} /></button>
+                <button type="button" onClick={() => mover(i, -1)} className="text-slate-400 hover:text-slate-700" title="Subir"><ArrowUp size={16} /></button>
+                <button type="button" onClick={() => mover(i, 1)} className="text-slate-400 hover:text-slate-700" title="Descer"><ArrowDown size={16} /></button>
               </div>
               <input
                 className="flex-1 min-w-[200px] border border-transparent hover:border-slate-200 focus:border-slate-300 rounded px-2 py-1 text-sm"
@@ -613,13 +613,13 @@ function CadastroPerguntas() {
                 Ativa
               </label>
               <button type="button" onClick={() => excluir(p)} className="p-1.5 text-slate-400 hover:text-red-600" title="Excluir">
-                <Trash2 size={14} />
+                <Trash2 size={18} />
               </button>
             </div>
           ))
         )}
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         Perguntas marcadas com <strong>Alerta</strong> aparecem em destaque no prontuário quando a resposta é
         &quot;Sim&quot; (ou quando o texto é preenchido).
       </p>

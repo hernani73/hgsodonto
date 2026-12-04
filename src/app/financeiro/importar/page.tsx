@@ -241,12 +241,12 @@ export default function ImportarFinanceiroPage() {
           href="/financeiro"
           className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-marca-600 mb-3"
         >
-          <ArrowLeft size={16} /> Voltar para Financeiro
+          <ArrowLeft size={20} /> Voltar para Financeiro
         </Link>
 
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
           <h1 className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
-            <DollarSign className="text-marca-600" size={24} />
+            <DollarSign className="text-marca-600" size={28} />
             Importar Financeiro & Recebimentos (Easy Dental Cloud)
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -284,7 +284,7 @@ export default function ImportarFinanceiroPage() {
       {sucessoMsg && (
         <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-xl flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-emerald-800 font-bold text-sm">
-            <CheckCircle2 size={22} className="text-emerald-600 shrink-0" />
+            <CheckCircle2 size={26} className="text-emerald-600 shrink-0" />
             <span>{sucessoMsg}</span>
           </div>
           <Link
@@ -305,7 +305,7 @@ export default function ImportarFinanceiroPage() {
               </div>
               {totalSemPaciente > 0 && (
                 <div className="text-xs text-amber-700 flex items-center gap-1.5">
-                  <AlertTriangle size={14} />
+                  <AlertTriangle size={18} />
                   {totalSemPaciente} lançamento(s) ignorado(s) por não encontrar o paciente
                   cadastrado no HGSOdonto.
                 </div>
