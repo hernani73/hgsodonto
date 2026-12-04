@@ -183,7 +183,7 @@ export default function ComissoesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Percent size={20} className="text-marca-600" /> Comissões
+            <Percent size={24} className="text-marca-600" /> Comissões
           </h1>
           <p className="text-xs text-slate-500">
             Percentual de cada profissional sobre os procedimentos realizados no mês. Ajuste os percentuais em{' '}
@@ -191,9 +191,9 @@ export default function ComissoesPage() {
           </p>
         </div>
         <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg">
-          <button type="button" onClick={() => mudarMes(-1)} className="p-2 hover:bg-slate-100 rounded-l-lg"><ChevronLeft size={16} /></button>
+          <button type="button" onClick={() => mudarMes(-1)} className="p-2 hover:bg-slate-100 rounded-l-lg"><ChevronLeft size={20} /></button>
           <span className="text-sm font-bold text-slate-700 w-36 text-center">{MESES[mes.getMonth()]} {mes.getFullYear()}</span>
-          <button type="button" onClick={() => mudarMes(1)} className="p-2 hover:bg-slate-100 rounded-r-lg"><ChevronRight size={16} /></button>
+          <button type="button" onClick={() => mudarMes(1)} className="p-2 hover:bg-slate-100 rounded-r-lg"><ChevronRight size={20} /></button>
         </div>
       </div>
 
@@ -206,15 +206,15 @@ export default function ComissoesPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-[11px] font-bold uppercase text-slate-400">Produção realizada</div>
+          <div className="text-[13px] font-bold uppercase text-slate-400">Produção realizada</div>
           <div className="text-xl font-extrabold text-slate-800">{moeda(totais.base)}</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-[11px] font-bold uppercase text-slate-400">Comissões do mês</div>
+          <div className="text-[13px] font-bold uppercase text-slate-400">Comissões do mês</div>
           <div className="text-xl font-extrabold text-marca-700">{moeda(totais.comissao)}</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-[11px] font-bold uppercase text-slate-400">A pagar</div>
+          <div className="text-[13px] font-bold uppercase text-slate-400">A pagar</div>
           <div className="text-xl font-extrabold text-amber-700">{moeda(Math.max(0, totais.comissao - totais.pago))}</div>
         </div>
       </div>
@@ -232,7 +232,7 @@ export default function ComissoesPage() {
                 <div className="p-4 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => setAberto(aberto === r.chave ? null : r.chave)}
                     className="flex items-center gap-2 flex-1 min-w-[180px] text-left">
-                    {aberto === r.chave ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
+                    {aberto === r.chave ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-400" />}
                     <span className="w-3 h-3 rounded-sm border border-black/20" style={{ backgroundColor: r.prof?.cor ?? '#e2e8f0' }} />
                     <span className="font-bold text-slate-800 text-sm">{r.prof?.nome ?? 'Sem profissional (cadastre um padrão)'}</span>
                     <span className="text-xs text-slate-500">{r.itens.length} proc. • {r.pct}%</span>
@@ -245,16 +245,16 @@ export default function ComissoesPage() {
                   {r.prof && aPagar > 0.009 ? (
                     <button type="button" disabled={pagando === r.chave} onClick={() => registrarPagamento(r)}
                       className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-50">
-                      <Wallet size={14} /> Pagar {moeda(aPagar)}
+                      <Wallet size={18} /> Pagar {moeda(aPagar)}
                     </button>
                   ) : r.comissao > 0 ? (
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">Quitado</span>
+                    <span className="text-[13px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">Quitado</span>
                   ) : null}
                 </div>
                 {aberto === r.chave && r.itens.length > 0 && (
                   <div className="px-4 pb-4 overflow-x-auto">
                     <table className="w-full text-xs">
-                      <thead className="text-slate-400 text-[10px] uppercase">
+                      <thead className="text-slate-400 text-[12px] uppercase">
                         <tr>
                           <th className="text-left py-1">Data</th>
                           <th className="text-left py-1">Paciente</th>

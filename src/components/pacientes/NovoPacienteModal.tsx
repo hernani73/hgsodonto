@@ -260,7 +260,7 @@ export function NovoPacienteModal({
               {pacienteParaEditar ? 'Editar Ficha do Paciente' : 'Cadastrar Novo Paciente'}
             </h2>
             <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600">
-              <X size={20} />
+              <X size={24} />
             </button>
           </div>
 
@@ -280,7 +280,7 @@ export function NovoPacienteModal({
                     <User size={32} className="text-slate-400 group-hover:text-marca-600" />
                   )}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                    <Camera size={20} className="text-white" />
+                    <Camera size={24} className="text-white" />
                   </div>
                 </button>
 
@@ -294,7 +294,7 @@ export function NovoPacienteModal({
                       }}
                       className="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                     >
-                      <Eye size={16} className="text-marca-600" />
+                      <Eye size={20} className="text-marca-600" />
                       Ver imagem ampliada
                     </button>
                     <button
@@ -305,7 +305,7 @@ export function NovoPacienteModal({
                       }}
                       className="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                     >
-                      <Upload size={16} className="text-marca-600" />
+                      <Upload size={20} className="text-marca-600" />
                       Enviar nova foto
                     </button>
                   </div>
@@ -318,7 +318,7 @@ export function NovoPacienteModal({
                   onClick={() => inputFotoRef.current?.click()}
                   className="text-sm font-semibold text-marca-700 hover:text-marca-800 flex items-center gap-1.5"
                 >
-                  <Camera size={16} />
+                  <Camera size={20} />
                   {previewFoto ? 'Alterar foto do rosto' : 'Adicionar foto do rosto'}
                 </button>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -417,7 +417,7 @@ export function NovoPacienteModal({
 
               <div className="md:col-span-2">
                 <label className="flex items-center gap-1.5 text-sm font-medium text-red-700 mb-1">
-                  <AlertTriangle size={16} /> Alergias ou Alertas Médicos
+                  <AlertTriangle size={20} /> Alergias ou Alertas Médicos
                 </label>
                 <textarea
                   rows={2}
@@ -442,7 +442,7 @@ export function NovoPacienteModal({
                 disabled={loading}
                 className="flex items-center gap-2 px-5 py-2 bg-marca-600 hover:bg-marca-700 text-white rounded-lg font-medium disabled:opacity-50"
               >
-                <Save size={18} />
+                <Save size={22} />
                 {loading ? 'Salvando...' : pacienteParaEditar ? 'Atualizar Ficha' : 'Salvar Ficha'}
               </button>
             </div>
@@ -469,7 +469,7 @@ export function NovoPacienteModal({
                 onClick={() => setFotoAmpliadaAberta(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X size={20} />
+                <X size={24} />
               </button>
             </div>
 
@@ -491,7 +491,7 @@ export function NovoPacienteModal({
                 }}
                 className="px-3.5 py-1.5 text-sm font-medium text-marca-700 hover:bg-marca-50 rounded-lg flex items-center gap-1.5"
               >
-                <Upload size={16} />
+                <Upload size={20} />
                 Enviar nova foto
               </button>
               <button

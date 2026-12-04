@@ -157,7 +157,7 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
-            <FileText size={18} className="text-marca-600" /> Orçamentos
+            <FileText size={22} className="text-marca-600" /> Orçamentos
           </h2>
           <p className="text-xs text-slate-500">
             Monte a partir dos procedimentos planejados no odontograma, envie por WhatsApp ou e-mail e
@@ -166,7 +166,7 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
         </div>
         <button type="button" onClick={() => setEditando('novo')}
           className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
-          <Plus size={15} /> Novo orçamento
+          <Plus size={19} /> Novo orçamento
         </button>
       </div>
 
@@ -181,11 +181,11 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-slate-800 text-sm">Nº {o.numero}</span>
-                  <span className={`text-[10px] font-bold border px-1.5 py-0.5 rounded ${COR_STATUS_ORCAMENTO[o.status]}`}>
+                  <span className={`text-[12px] font-bold border px-1.5 py-0.5 rounded ${COR_STATUS_ORCAMENTO[o.status]}`}>
                     {ROTULO_STATUS_ORCAMENTO[o.status]}
                     {o.status === 'APROVADO' && o.aprovado_pelo_paciente ? ' pelo paciente' : ''}
                   </span>
-                  <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                  <span className="text-[12px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
                     {o.tipo === 'CONVENIO' ? 'Convênio' : 'Particular'}
                   </span>
                 </div>
@@ -198,7 +198,7 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
               <div className="text-right">
                 <div className="text-base font-extrabold text-slate-800">{moeda(o.total)}</div>
                 {o.parcelas > 1 && (
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[13px] text-slate-500">
                     {o.entrada > 0 ? `${moeda(o.entrada)} + ` : ''}
                     {o.parcelas}x {moeda(valorParcela(o))}
                   </div>
@@ -206,33 +206,33 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
               </div>
               <div className="flex flex-wrap items-center gap-1 w-full sm:w-auto justify-end">
                 <a href={linkOrcamento(o.token)} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold border border-slate-300 text-slate-700 px-2 py-1 rounded hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 text-[13px] font-bold border border-slate-300 text-slate-700 px-2 py-1 rounded hover:bg-slate-50"
                   title="Abrir para ver ou imprimir">
-                  <ExternalLink size={12} /> Ver / imprimir
+                  <ExternalLink size={15} /> Ver / imprimir
                 </a>
                 <button type="button" onClick={() => enviarWhatsApp(o)}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700">
-                  <MessageCircle size={12} /> WhatsApp
+                  className="inline-flex items-center gap-1 text-[13px] font-bold bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700">
+                  <MessageCircle size={15} /> WhatsApp
                 </button>
                 <button type="button" onClick={() => enviarEmail(o)} disabled={!paciente.email}
                   title={paciente.email ? `Enviar para ${paciente.email}` : 'Paciente sem e-mail'}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold bg-sky-600 text-white px-2 py-1 rounded hover:bg-sky-700 disabled:opacity-40">
-                  <Mail size={12} /> E-mail
+                  className="inline-flex items-center gap-1 text-[13px] font-bold bg-sky-600 text-white px-2 py-1 rounded hover:bg-sky-700 disabled:opacity-40">
+                  <Mail size={15} /> E-mail
                 </button>
                 {o.status !== 'APROVADO' && (
                   <>
                     <button type="button" onClick={() => alterarStatus(o, 'APROVADO')} title="Marcar como aprovado"
-                      className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded"><Check size={14} /></button>
+                      className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded"><Check size={18} /></button>
                     <button type="button" onClick={() => setEditando(o)} title="Editar"
-                      className="p-1.5 text-slate-500 hover:text-marca-700 rounded"><Pencil size={14} /></button>
+                      className="p-1.5 text-slate-500 hover:text-marca-700 rounded"><Pencil size={18} /></button>
                   </>
                 )}
                 {o.status !== 'RECUSADO' && o.status !== 'APROVADO' && (
                   <button type="button" onClick={() => alterarStatus(o, 'RECUSADO')} title="Marcar como recusado"
-                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><X size={14} /></button>
+                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><X size={18} /></button>
                 )}
                 <button type="button" onClick={() => excluir(o)} title="Excluir"
-                  className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={14} /></button>
+                  className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={18} /></button>
               </div>
             </div>
           ))
@@ -382,7 +382,7 @@ function EditorOrcamento({ paciente, registros, orcamento, onFechar, onSalvo }: 
           <h2 className="font-bold text-slate-800 text-sm">
             {orcamento ? `Editar orçamento nº ${orcamento.numero}` : 'Novo orçamento'} — {paciente.nome}
           </h2>
-          <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700"><X size={18} /></button>
+          <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700"><X size={22} /></button>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">

@@ -246,7 +246,7 @@ export default function AgendaPage() {
           onClick={() => setFiltrosMobileAbertos((prev) => !prev)}
           className="inline-flex items-center gap-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg shadow-2xs"
         >
-          <Filter size={14} className="text-marca-700" />
+          <Filter size={18} className="text-marca-700" />
           {filtrosMobileAbertos ? 'Ocultar Calendário' : 'Calendário e Filtros'}
         </button>
 
@@ -255,7 +255,7 @@ export default function AgendaPage() {
           onClick={() => abrirNovoHorario('09:00')}
           className="inline-flex items-center gap-1 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-xs transition"
         >
-          <Plus size={15} /> Novo Agendamento
+          <Plus size={19} /> Novo Agendamento
         </button>
       </div>
 
@@ -288,7 +288,7 @@ export default function AgendaPage() {
               className="p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 rounded-lg transition"
               title={visao === 'SEMANA' ? 'Semana anterior' : 'Dia anterior'}
             >
-              <ChevronLeft size={17} />
+              <ChevronLeft size={21} />
             </button>
             <button
               type="button"
@@ -296,7 +296,7 @@ export default function AgendaPage() {
               className="p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 rounded-lg transition"
               title={visao === 'SEMANA' ? 'Próxima semana' : 'Próximo dia'}
             >
-              <ChevronRight size={17} />
+              <ChevronRight size={21} />
             </button>
           </div>
 
@@ -306,7 +306,7 @@ export default function AgendaPage() {
 
           <div className="flex items-center gap-2 ml-auto w-full sm:w-auto">
             <div className="relative flex-1 sm:w-56">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={18} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={buscaTexto}
@@ -332,7 +332,7 @@ export default function AgendaPage() {
           </div>
         </div>
 
-        <div className="bg-slate-50/70 border-b border-slate-200 px-4 py-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+        <div className="bg-slate-50/70 border-b border-slate-200 px-4 py-1.5 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-semibold text-slate-600">{agendamentosFiltrados.length} agendamento(s)</span>
           {pendencias.semConfirmacao > 0 && (
             <span
@@ -418,7 +418,7 @@ export default function AgendaPage() {
                         <div
                           key={`${item.id}-${hora}`}
                           style={{ backgroundColor: item.cor || '#fef08a' }}
-                          className={`rounded-md px-3 py-1 border opacity-75 flex items-center justify-between text-[11px] text-slate-800 ${
+                          className={`rounded-md px-3 py-1 border opacity-75 flex items-center justify-between text-[13px] text-slate-800 ${
                             ehCompromisso
                               ? 'border-l-4 border-l-slate-700 border-dashed border-black/20'
                               : 'border-dashed border-black/15'
@@ -427,7 +427,7 @@ export default function AgendaPage() {
                           <span className="font-medium truncate">
                             ↳ Continuação: <strong>{item.paciente_nome}</strong> (até {horaFim})
                           </span>
-                          <span className="text-[10px] uppercase font-bold tracking-wide text-slate-600 shrink-0 ml-2">
+                          <span className="text-[12px] uppercase font-bold tracking-wide text-slate-600 shrink-0 ml-2">
                             Ocupado
                           </span>
                         </div>
@@ -435,8 +435,8 @@ export default function AgendaPage() {
                     })}
 
                     {!horarioOcupado && (
-                      <div className="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 text-[11px] text-marca-600 font-medium px-2 py-1.5 flex items-center gap-1 transition-opacity">
-                        <Plus size={13} /> Toque para agendar às {hora}
+                      <div className="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 text-[13px] text-marca-600 font-medium px-2 py-1.5 flex items-center gap-1 transition-opacity">
+                        <Plus size={16} /> Toque para agendar às {hora}
                       </div>
                     )}
                   </div>

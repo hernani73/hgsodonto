@@ -54,6 +54,12 @@
   --color-teal-800: var(--marca-800);
   --color-teal-900: var(--marca-900);
 
+  /* Textos pequenos um pouco maiores que o padrão do Tailwind (mais legíveis) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.35rem;
+
   --color-menu: var(--menu-fundo);
   --color-menu-borda: var(--menu-borda);
 }
@@ -61,7 +67,7 @@
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }

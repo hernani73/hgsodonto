@@ -73,7 +73,7 @@ function CartaoNegociacao({
         e.dataTransfer.effectAllowed = 'move';
       }}
       onClick={onAbrir}
-      className={`bg-white rounded-md border shadow-2xs px-2.5 py-2 cursor-pointer hover:border-marca-600 text-[11px] ${
+      className={`bg-white rounded-md border shadow-2xs px-2.5 py-2 cursor-pointer hover:border-marca-600 text-[13px] ${
         atrasada ? 'border-red-300' : 'border-slate-200'
       }`}
     >
@@ -82,12 +82,12 @@ function CartaoNegociacao({
         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
           {n.paciente_id && (
             <Link href={`/pacientes/${n.paciente_id}`} title="Abrir ficha do paciente" className="text-slate-400 hover:text-marca-700">
-              <ExternalLink size={12} />
+              <ExternalLink size={15} />
             </Link>
           )}
           {whatsapp && (
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" title="WhatsApp" onClick={(e) => { if (MODO_DEMO) { e.preventDefault(); abrirWhatsApp(whatsapp); } }} className="text-emerald-600 hover:text-emerald-700">
-              <MessageCircle size={13} />
+              <MessageCircle size={16} />
             </a>
           )}
         </div>
@@ -107,7 +107,7 @@ function CartaoNegociacao({
             atrasada ? 'text-red-600 font-bold' : hoje ? 'text-amber-700 font-bold' : 'text-slate-500'
           }`}
         >
-          <CalendarClock size={11} className="shrink-0" />
+          <CalendarClock size={14} className="shrink-0" />
           <span className="truncate">
             {n.proxima_acao_em ? dataBR(n.proxima_acao_em) : ''}
             {n.proxima_acao ? ` · ${n.proxima_acao}` : ''}
@@ -273,20 +273,20 @@ export default function CrmPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Target size={20} className="text-marca-600" /> CRM de vendas
+            <Target size={24} className="text-marca-600" /> CRM de vendas
           </h1>
           <p className="text-slate-500">Funil de leads: do primeiro contato ao tratamento fechado.</p>
         </div>
         {!semMigration && (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setEditandoEtapas(true)} className="inline-flex items-center gap-1 border border-slate-300 bg-white hover:bg-slate-50 font-bold text-slate-700 px-3 py-2 rounded-lg">
-              <Settings2 size={14} /> Etapas
+              <Settings2 size={18} /> Etapas
             </button>
             <button type="button" onClick={() => setImportando(true)} className="inline-flex items-center gap-1 border border-slate-300 bg-white hover:bg-slate-50 font-bold text-slate-700 px-3 py-2 rounded-lg">
-              <Download size={14} /> Importar leads
+              <Download size={18} /> Importar leads
             </button>
             <button type="button" onClick={() => setAberta(null)} className="inline-flex items-center gap-1 bg-marca-600 hover:bg-marca-700 text-white font-bold px-3 py-2 rounded-lg">
-              <Plus size={14} /> Novo lead
+              <Plus size={18} /> Novo lead
             </button>
           </div>
         )}
@@ -294,7 +294,7 @@ export default function CrmPage() {
 
       {semMigration ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-4 flex gap-2">
-          <AlertTriangle size={18} className="shrink-0" />
+          <AlertTriangle size={22} className="shrink-0" />
           <div>
             <p className="font-bold">O CRM ainda não está ativado no banco de dados.</p>
             <p className="mt-1">
@@ -323,32 +323,32 @@ export default function CrmPage() {
               <div className="text-slate-500">{moeda(indicadores.valorAberto)} no funil</div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3">
-              <div className="text-slate-500 font-semibold flex items-center gap-1"><Trophy size={12} /> Ganhos no mês</div>
+              <div className="text-slate-500 font-semibold flex items-center gap-1"><Trophy size={15} /> Ganhos no mês</div>
               <div className="text-lg font-bold text-emerald-700">{indicadores.ganhasMes}</div>
               <div className="text-slate-500">{moeda(indicadores.valorGanhoMes)}</div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3">
-              <div className="text-slate-500 font-semibold flex items-center gap-1"><TrendingUp size={12} /> Taxa de conversão</div>
+              <div className="text-slate-500 font-semibold flex items-center gap-1"><TrendingUp size={15} /> Taxa de conversão</div>
               <div className="text-lg font-bold text-slate-800">{indicadores.conversao === null ? '—' : `${indicadores.conversao}%`}</div>
               <div className="text-slate-500">{indicadores.ganhas} ganho(s) · {indicadores.perdidas} perdido(s)</div>
             </div>
             <button type="button" onClick={() => setSoAtrasadas((v) => !v)} className={`text-left border rounded-lg p-3 ${soAtrasadas ? 'bg-red-50 border-red-300' : 'bg-white border-slate-200 hover:border-red-300'}`}>
-              <div className="text-slate-500 font-semibold flex items-center gap-1"><AlertTriangle size={12} /> Ações atrasadas</div>
+              <div className="text-slate-500 font-semibold flex items-center gap-1"><AlertTriangle size={15} /> Ações atrasadas</div>
               <div className={`text-lg font-bold ${indicadores.atrasadas ? 'text-red-600' : 'text-slate-800'}`}>{indicadores.atrasadas}</div>
               <div className="text-slate-500">{soAtrasadas ? 'Mostrando só as atrasadas' : 'Clique para filtrar'}</div>
             </button>
             <div className="bg-white border border-slate-200 rounded-lg p-3">
-              <div className="text-slate-500 font-semibold flex items-center gap-1"><CalendarClock size={12} /> Para hoje</div>
+              <div className="text-slate-500 font-semibold flex items-center gap-1"><CalendarClock size={15} /> Para hoje</div>
               <div className={`text-lg font-bold ${indicadores.hoje ? 'text-amber-700' : 'text-slate-800'}`}>{indicadores.hoje}</div>
               <div className="text-slate-500">contato(s) programado(s)</div>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-lg p-2 flex flex-wrap items-center gap-2">
-            <Filter size={14} className="text-slate-400" />
+            <Filter size={18} className="text-slate-400" />
             <div className="relative">
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone, procedimento..." className="border border-slate-300 rounded px-2.5 py-1.5 pr-7 w-60 focus:outline-none focus:border-marca-600" />
-              <Search size={13} className="absolute right-2 top-2 text-slate-400" />
+              <Search size={16} className="absolute right-2 top-2 text-slate-400" />
             </div>
             <select value={filtroResponsavel} onChange={(e) => setFiltroResponsavel(e.target.value)} className="border border-slate-300 rounded px-2 py-1.5">
               <option value="">Todos os responsáveis</option>
@@ -389,7 +389,7 @@ export default function CrmPage() {
                         <span className="font-bold text-slate-800 truncate">{etapa.nome}</span>
                         <span className="bg-white text-slate-600 font-bold px-1.5 rounded">{lista.length}</span>
                       </div>
-                      <div className="text-slate-500 text-[11px]">{moeda(valor)}</div>
+                      <div className="text-slate-500 text-[13px]">{moeda(valor)}</div>
                     </div>
                     <div className="flex-1 overflow-y-auto px-1.5 pb-1.5 space-y-1.5 min-h-[60px]">
                       {lista.map((n) => (

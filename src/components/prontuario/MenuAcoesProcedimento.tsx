@@ -91,7 +91,7 @@ export function MenuAcoesProcedimento({
   };
 
   const item =
-    'w-full flex items-center gap-2 px-3 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent';
+    'w-full flex items-center gap-2 px-3 py-1.5 text-left text-[15px] text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
     <div
@@ -101,37 +101,37 @@ export function MenuAcoesProcedimento({
       className="fixed z-[100] w-60 bg-white border border-slate-300 rounded-md shadow-lg py-1"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-500 border-b border-slate-100 truncate" title={titulo}>
+      <div className="px-3 py-1.5 text-[13px] font-semibold text-slate-500 border-b border-slate-100 truncate" title={titulo}>
         {titulo}
       </div>
       {onEditar && (
         <button type="button" role="menuitem" className={item} onClick={() => executar(() => onEditar(reg))}>
-          <Pencil className="w-3.5 h-3.5 text-slate-500" /> Alterar procedimento
+          <Pencil className="w-[18px] h-[18px] text-slate-500" /> Alterar procedimento
         </button>
       )}
       {tipo && onDetalhes && (
         <button type="button" role="menuitem" className={item} onClick={() => executar(() => onDetalhes(reg))}>
-          <FileText className="w-3.5 h-3.5 text-marca-600" />
+          <FileText className="w-[18px] h-[18px] text-marca-600" />
           {tipo === 'ENDODONTIA' ? 'Endodontia (canais e medidas)' : 'Implantodontia (dados do implante)'}
         </button>
       )}
       <div className="my-1 border-t border-slate-100" />
       <button type="button" role="menuitem" className={item} disabled={status === 'REALIZADO'}
         onClick={() => executar(() => onStatus(reg, 'REALIZADO'))}>
-        <CheckSquare className="w-3.5 h-3.5 text-blue-700" /> Marcar como Realizado
+        <CheckSquare className="w-[18px] h-[18px] text-blue-700" /> Marcar como Realizado
       </button>
       <button type="button" role="menuitem" className={item} disabled={status === 'PLANEJADO'}
         onClick={() => executar(() => onStatus(reg, 'PLANEJADO'))}>
-        <Square className="w-3.5 h-3.5 text-red-600" /> Marcar como A realizar
+        <Square className="w-[18px] h-[18px] text-red-600" /> Marcar como A realizar
       </button>
       <button type="button" role="menuitem" className={item} disabled={status === 'OBSERVADO'}
         onClick={() => executar(() => onStatus(reg, 'OBSERVADO'))}>
-        <Eye className="w-3.5 h-3.5 text-green-700" /> Marcar como Observado
+        <Eye className="w-[18px] h-[18px] text-green-700" /> Marcar como Observado
       </button>
       <div className="my-1 border-t border-slate-100" />
       <button type="button" role="menuitem" className={`${item} !text-red-600 hover:!bg-red-50`}
         onClick={() => executar(() => onExcluir(reg))}>
-        <Trash2 className="w-3.5 h-3.5" /> Excluir procedimento
+        <Trash2 className="w-[18px] h-[18px]" /> Excluir procedimento
       </button>
     </div>
   );
