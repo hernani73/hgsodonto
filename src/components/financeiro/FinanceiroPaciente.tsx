@@ -149,12 +149,12 @@ export function FinanceiroPaciente({
             <div className="text-2xl font-extrabold text-slate-800 mt-1">
               R$ {totalAvaliado.toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[13px] text-slate-500">
               Soma dos itens A Realizar e Realizados
             </span>
           </div>
           <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-            <Wallet size={24} />
+            <Wallet size={28} />
           </div>
         </div>
 
@@ -166,12 +166,12 @@ export function FinanceiroPaciente({
             <div className="text-2xl font-extrabold text-emerald-700 mt-1">
               R$ {totalPago.toFixed(2)}
             </div>
-            <span className="text-[11px] text-emerald-600">
+            <span className="text-[13px] text-emerald-600">
               {pagamentos.length} recebimento(s) registrado(s)
             </span>
           </div>
           <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-            <CheckCircle2 size={24} />
+            <CheckCircle2 size={28} />
           </div>
         </div>
 
@@ -191,7 +191,7 @@ export function FinanceiroPaciente({
             >
               R$ {saldoRestante.toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[13px] text-slate-500">
               {saldoRestante === 0 && totalAvaliado > 0
                 ? 'Orçamento quitado ✓'
                 : 'Diferença entre avaliado e pago'}
@@ -204,7 +204,7 @@ export function FinanceiroPaciente({
                 : 'bg-slate-100 text-slate-500'
             }`}
           >
-            <AlertCircle size={24} />
+            <AlertCircle size={28} />
           </div>
         </div>
       </div>
@@ -212,7 +212,7 @@ export function FinanceiroPaciente({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs h-fit">
           <h3 className="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
-            <CreditCard size={16} className="text-marca-600" />
+            <CreditCard size={20} className="text-marca-600" />
             Registrar Novo Pagamento
           </h3>
           <p className="text-xs text-slate-500 mb-4">
@@ -227,14 +227,14 @@ export function FinanceiroPaciente({
                   <button
                     type="button"
                     onClick={() => setValor(saldoRestante.toFixed(2))}
-                    className="text-[11px] font-bold text-marca-700 hover:underline"
+                    className="text-[13px] font-bold text-marca-700 hover:underline"
                   >
                     Quitar saldo (R$ {saldoRestante.toFixed(2)})
                   </button>
                 )}
               </div>
               <div className="relative">
-                <DollarSign size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <DollarSign size={18} className="absolute left-2.5 top-2.5 text-slate-400" />
                 <input
                   type="number"
                   step="0.01"
@@ -269,7 +269,7 @@ export function FinanceiroPaciente({
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Data</label>
                 <div className="relative">
-                  <Calendar size={13} className="absolute left-2.5 top-2.5 text-slate-400" />
+                  <Calendar size={16} className="absolute left-2.5 top-2.5 text-slate-400" />
                   <input
                     type="date"
                     required
@@ -318,7 +318,7 @@ export function FinanceiroPaciente({
               disabled={salvando}
               className="w-full flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-xs font-bold transition disabled:opacity-50"
             >
-              <Plus size={15} /> {salvando ? 'Registrando...' : 'Lançar Pagamento'}
+              <Plus size={19} /> {salvando ? 'Registrando...' : 'Lançar Pagamento'}
             </button>
           </form>
         </div>
@@ -371,7 +371,7 @@ export function FinanceiroPaciente({
                       title="Excluir lançamento"
                       className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={19} />
                     </button>
                   </div>
                 </div>

@@ -167,7 +167,7 @@ export default function OrcamentoPublicoPage() {
         <section className="px-6 pb-6 pt-2 space-y-3">
           {o.status === 'APROVADO' ? (
             <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-sm flex items-center gap-2">
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={22} />
               Orçamento aprovado{o.aprovado_em ? ` em ${dataBR(o.aprovado_em)}` : ''}
               {o.aprovado_pelo_paciente ? ' pelo paciente, pelo link.' : '.'}
             </div>
@@ -197,7 +197,7 @@ export default function OrcamentoPublicoPage() {
 
           <button type="button" onClick={() => window.print()}
             className="print:hidden w-full border border-slate-300 text-slate-700 font-bold py-2.5 rounded-lg inline-flex items-center justify-center gap-2 hover:bg-slate-50">
-            <Printer size={16} /> Imprimir ou salvar em PDF
+            <Printer size={20} /> Imprimir ou salvar em PDF
           </button>
         </section>
       </div>

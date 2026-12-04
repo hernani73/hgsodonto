@@ -5,6 +5,7 @@ import type { OdontogramaRegistro } from '@/types/database';
 import { extrairDadosProcedimento, formatarMoeda, rotuloRegiaoRegistro } from '@/lib/prontuario';
 import { resumoEndodontia, resumoImplante, tipoDetalhe } from '@/lib/detalhesClinicos';
 import { useCallback, useState } from 'react';
+import { IconeProcedimento } from '@/components/prontuario/IconeProcedimento';
 import {
   MenuAcoesProcedimento,
   posicaoDoClique,
@@ -33,7 +34,7 @@ export function BotaoDetalhes({
         preenchido ? 'text-marca-600 hover:text-marca-700' : 'text-red-600 hover:text-red-700'
       }`}
     >
-      <FileText className="w-3.5 h-3.5" />
+      <FileText className="w-5 h-5" />
     </button>
   );
 }
@@ -48,7 +49,7 @@ export function ResumoDetalhes({ reg }: { reg: OdontogramaRegistro }) {
         ? resumoImplante(reg.detalhes?.implante)
         : '';
   if (!texto) return null;
-  return <div className="text-[11px] leading-tight text-marca-700 mt-0.5">{texto}</div>;
+  return <div className="text-[13px] leading-tight text-marca-700 mt-0.5">{texto}</div>;
 }
 
 // Cor da palavra de status (como no EasyDental: só a palavra colorida, o resto em cinza).
@@ -97,7 +98,7 @@ export function LinhaStatus({ reg }: { reg: OdontogramaRegistro }) {
   // Igual ao EasyDental: procedimento a realizar não mostra data.
   const data = chave !== 'PLANEJADO' && dados.dataFormatada ? ` em ${dados.dataFormatada}` : '';
   return (
-    <div className="text-[11px] leading-tight text-slate-600 mt-0.5">
+    <div className="text-[13px] leading-tight text-slate-600 mt-0.5">
       <strong className={`font-bold ${COR_TEXTO_STATUS[chave]}`}>{rotulo}</strong>
       {data} por {nomeCurtoProfissional(dados.profissional)}
     </div>
@@ -146,27 +147,27 @@ export function HistoricoProcedimentos({
   const valorARealizar = somar(comStatus('PLANEJADO'));
 
   return (
-    <div className="lg:col-span-6 flex flex-col justify-between bg-white min-h-[420px] lg:h-full lg:overflow-hidden">
+    <div className="lg:col-span-5 flex flex-col justify-between bg-white min-h-[420px] lg:h-full lg:overflow-hidden">
       <div className="flex flex-col flex-1 lg:overflow-hidden">
-        <div className="flex items-center gap-2.5 px-3 py-2 border-b border-slate-200 bg-white text-slate-600 shrink-0">
-          <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-            <Plus className="w-4 h-4" />
+        <div className="flex items-center gap-3 px-3 py-2.5 border-b border-slate-200 bg-white text-slate-600 shrink-0">
+          <span className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+            <Plus className="w-6 h-6" strokeWidth={2.6} />
           </span>
-          <span className="w-px h-5 bg-slate-300" />
+          <span className="w-px h-7 bg-slate-300" />
           <button
             type="button"
             onClick={onAbrirFinanceiro}
             title="Ver financeiro"
             className="p-1 hover:text-marca-600"
           >
-            <DollarSign className="w-[18px] h-[18px]" />
+            <DollarSign className="w-7 h-7" />
           </button>
           <span className="p-1 text-slate-500">
-            <Lock className="w-[18px] h-[18px]" />
+            <Lock className="w-7 h-7" />
           </span>
 
           {denteFocado && (
-            <span className="ml-auto inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[12px] font-semibold">
+            <span className="ml-auto inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[14px] font-semibold">
               Dente {denteFocado} selecionado
               <button
                 type="button"
@@ -180,20 +181,20 @@ export function HistoricoProcedimentos({
         </div>
 
         <div className="flex-1 overflow-auto">
-          <table className="w-full text-left border-collapse text-[12px] text-slate-700">
+          <table className="w-full text-left border-collapse text-[15px] text-slate-700">
             <thead className="sticky top-0 z-10 bg-[#f4f6f8]">
-              <tr className="border-b border-slate-300 text-[12px] font-normal text-slate-700">
+              <tr className="border-b border-slate-300 text-[14px] font-normal text-slate-700">
                 <th className="py-2 px-3 w-10 font-normal" />
                 <th className="py-2 px-2 font-normal">Procedimento</th>
                 <th className="py-2 px-2 w-20 font-normal border-l border-slate-300">Região</th>
                 <th className="py-2 px-3 w-24 font-normal text-right border-l border-slate-300">Pac</th>
-                <th className="py-2 px-2 w-[112px] font-normal text-center border-l border-slate-300">Ações</th>
+                <th className="py-2 px-2 w-[132px] font-normal text-center border-l border-slate-300">Ações</th>
               </tr>
             </thead>
             <tbody>
               {registrosTabelaDireita.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-400 text-[12px]">
+                  <td colSpan={5} className="py-8 text-center text-slate-400 text-[14px]">
                     Nenhum procedimento registrado no odontograma ainda.
                   </td>
                 </tr>
@@ -219,10 +220,15 @@ export function HistoricoProcedimentos({
                       <td className="py-2.5 px-3 text-slate-700 align-middle">
                         {String(index + 1).padStart(2, '0')}
                       </td>
-                      <td className="py-2.5 px-2 align-middle">
-                        <div className="text-[13px] text-slate-800 leading-snug">{nomeProc}</div>
-                        <LinhaStatus reg={reg} />
-                        <ResumoDetalhes reg={reg} />
+                      <td className="py-3 px-2 align-middle">
+                        <div className="flex items-center gap-3">
+                          <IconeProcedimento nome={reg.procedimento} tamanho={44} />
+                          <div className="min-w-0">
+                            <div className="text-[15px] text-slate-800 leading-snug">{nomeProc}</div>
+                            <LinhaStatus reg={reg} />
+                            <ResumoDetalhes reg={reg} />
+                          </div>
+                        </div>
                       </td>
                       <td className="py-2.5 px-2 align-middle whitespace-nowrap">
                         {regiaoDoRegistro(reg)}
@@ -242,7 +248,7 @@ export function HistoricoProcedimentos({
                             title="Editar procedimento"
                             className="p-0.5 rounded text-slate-400 hover:text-marca-600 transition"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-5 h-5" />
                           </button>
                           <button
                             type="button"
@@ -250,7 +256,7 @@ export function HistoricoProcedimentos({
                             title="Excluir procedimento"
                             className="p-0.5 rounded text-slate-400 hover:text-red-600 transition"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-5 h-5" />
                           </button>
                           <button
                             type="button"
@@ -259,9 +265,9 @@ export function HistoricoProcedimentos({
                             className="p-0.5 rounded transition"
                           >
                             {concluido ? (
-                              <CheckSquare className="w-4 h-4 text-blue-700" />
+                              <CheckSquare className="w-6 h-6 text-blue-700" />
                             ) : (
-                              <Square className="w-4 h-4 text-slate-400 hover:text-blue-600" />
+                              <Square className="w-6 h-6 text-slate-400 hover:text-blue-600" />
                             )}
                           </button>
                         </div>
@@ -285,7 +291,7 @@ export function HistoricoProcedimentos({
       />
 
       {/* RODAPÉ FIXO DE TOTALIZADORES */}
-      <div className="border-t border-slate-300 bg-[#f4f6f8] px-3 py-1.5 text-[12px] text-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="border-t border-slate-300 bg-[#f4f6f8] px-3 py-1.5 text-[14px] text-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           Procedimentos: {totalProcedimentos} | Valor total: R$ {formatarMoeda(valorTotal)} |
           Finalizado: R$ {formatarMoeda(valorFinalizado)} | A realizar: R${' '}

@@ -146,7 +146,7 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
         className="w-full max-w-xl bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden"
       >
         <div className="flex items-center gap-2.5 px-4 border-b border-slate-100">
-          <Search size={17} className="text-slate-400 shrink-0" />
+          <Search size={21} className="text-slate-400 shrink-0" />
           <input
             ref={campoRef}
             value={termo}
@@ -159,7 +159,7 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
           />
           {termo && (
             <button type="button" onClick={() => setTermo('')} className="p-1 text-slate-400 hover:text-slate-600" title="Limpar">
-              <X size={15} />
+              <X size={19} />
             </button>
           )}
         </div>
@@ -183,7 +183,7 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
             return (
               <div key={o.chave}>
                 {cabecalho && (
-                  <p className="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="px-3 pt-2.5 pb-1 text-[12px] font-semibold uppercase tracking-wider text-slate-400">
                     {cabecalho}
                   </p>
                 )}
@@ -201,26 +201,26 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
                       ativo ? 'bg-marca-600 text-white' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
-                    <Icone size={14} />
+                    <Icone size={18} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold truncate">{o.rotulo}</span>
-                    {o.detalhe && <span className="block text-[11px] text-slate-400 truncate">{o.detalhe}</span>}
+                    {o.detalhe && <span className="block text-[13px] text-slate-400 truncate">{o.detalhe}</span>}
                   </span>
-                  {ativo && <ArrowRight size={14} className="text-marca-500 shrink-0" />}
+                  {ativo && <ArrowRight size={18} className="text-marca-500 shrink-0" />}
                 </button>
               </div>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-4 px-4 py-2 border-t border-slate-100 bg-slate-50 text-[10px] text-slate-500">
+        <div className="flex items-center gap-4 px-4 py-2 border-t border-slate-100 bg-slate-50 text-[12px] text-slate-500">
           <span className="inline-flex items-center gap-1">
             <kbd className="px-1 rounded border border-slate-300 bg-white">↑</kbd>
             <kbd className="px-1 rounded border border-slate-300 bg-white">↓</kbd> navegar
           </span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1 rounded border border-slate-300 bg-white"><CornerDownLeft size={9} className="inline" /></kbd> abrir
+            <kbd className="px-1 rounded border border-slate-300 bg-white"><CornerDownLeft size={12} className="inline" /></kbd> abrir
           </span>
           <span className="inline-flex items-center gap-1">
             <kbd className="px-1 rounded border border-slate-300 bg-white">Esc</kbd> fechar

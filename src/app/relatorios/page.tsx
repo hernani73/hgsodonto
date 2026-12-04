@@ -140,7 +140,7 @@ export default function RelatoriosPage() {
     <div className="p-4 md:p-6 space-y-4 max-w-7xl">
       <div>
         <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <FileBarChart size={20} className="text-teal-600" /> Relatórios
+          <FileBarChart size={24} className="text-teal-600" /> Relatórios
         </h1>
         <p className="text-xs text-slate-500">
           Financeiro, agendamentos, pacientes e clínica, com exportação em Excel e PDF.
@@ -168,7 +168,7 @@ export default function RelatoriosPage() {
           </select>
           {GRUPOS.map((g) => (
             <div key={g} className="hidden lg:block">
-              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">{g}</div>
+              <div className="px-2 pb-1 text-[12px] font-bold uppercase tracking-wide text-slate-400">{g}</div>
               {RELATORIOS.filter((r) => r.grupo === g).map((r) => (
                 <button
                   key={r.id}
@@ -205,7 +205,7 @@ export default function RelatoriosPage() {
               {mostraPeriodo && (
                 <div className="space-y-1">
                   {def.periodo === 'opcional' ? (
-                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                    <label className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">
                       <input
                         type="checkbox"
                         checked={filtros.usarPeriodo}
@@ -214,7 +214,7 @@ export default function RelatoriosPage() {
                       {def.rotuloPeriodo ?? 'Filtrar por período'}
                     </label>
                   ) : (
-                    <div className="text-[11px] font-semibold text-slate-600">{def.rotuloPeriodo ?? 'Período'}</div>
+                    <div className="text-[13px] font-semibold text-slate-600">{def.rotuloPeriodo ?? 'Período'}</div>
                   )}
                   <div className="flex items-center gap-1.5">
                     <input
@@ -240,7 +240,7 @@ export default function RelatoriosPage() {
 
               {def.periodo === 'ate' && (
                 <label className="space-y-1">
-                  <div className="text-[11px] font-semibold text-slate-600">{def.rotuloPeriodo ?? 'Até'}</div>
+                  <div className="text-[13px] font-semibold text-slate-600">{def.rotuloPeriodo ?? 'Até'}</div>
                   <input
                     type="date"
                     className={inputCls}
@@ -252,7 +252,7 @@ export default function RelatoriosPage() {
 
               {def.campos?.includes('prestador') && (
                 <label className="space-y-1">
-                  <div className="text-[11px] font-semibold text-slate-600">Profissional</div>
+                  <div className="text-[13px] font-semibold text-slate-600">Profissional</div>
                   <select className={inputCls} value={filtros.prestador} onChange={(e) => alterar({ prestador: e.target.value })}>
                     <option value="">Todos</option>
                     {prestadores.map((p) => (
@@ -266,7 +266,7 @@ export default function RelatoriosPage() {
 
               {def.campos?.includes('statusAgenda') && (
                 <label className="space-y-1">
-                  <div className="text-[11px] font-semibold text-slate-600">Situação</div>
+                  <div className="text-[13px] font-semibold text-slate-600">Situação</div>
                   <select className={inputCls} value={filtros.status} onChange={(e) => alterar({ status: e.target.value })}>
                     <option value="">Todas</option>
                     {Object.entries(ROTULO_STATUS_AGENDAMENTO).map(([v, r]) => (
@@ -280,7 +280,7 @@ export default function RelatoriosPage() {
 
               {def.campos?.includes('procedimento') && (
                 <label className="space-y-1">
-                  <div className="text-[11px] font-semibold text-slate-600">Motivo / procedimento</div>
+                  <div className="text-[13px] font-semibold text-slate-600">Motivo / procedimento</div>
                   <input
                     className={inputCls}
                     placeholder="Ex.: avaliação, limpeza"
@@ -292,7 +292,7 @@ export default function RelatoriosPage() {
 
               {def.campos?.includes('convenio') && (
                 <label className="space-y-1">
-                  <div className="text-[11px] font-semibold text-slate-600">Convênio</div>
+                  <div className="text-[13px] font-semibold text-slate-600">Convênio</div>
                   <select className={inputCls} value={filtros.convenio} onChange={(e) => alterar({ convenio: e.target.value })}>
                     <option value="">Todos</option>
                     {convenios.map((c) => (
@@ -309,7 +309,7 @@ export default function RelatoriosPage() {
                 disabled={gerando}
                 className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold px-3.5 py-2 rounded-lg"
               >
-                {gerando ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+                {gerando ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
                 Gerar relatório
               </button>
 
@@ -320,7 +320,7 @@ export default function RelatoriosPage() {
                   onClick={() => resultado && cabecalho && exportarExcel(cabecalho, resultado)}
                   className="inline-flex items-center gap-1.5 border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40 text-xs font-bold px-3 py-2 rounded-lg"
                 >
-                  <FileSpreadsheet size={14} /> Excel
+                  <FileSpreadsheet size={18} /> Excel
                 </button>
                 <button
                   type="button"
@@ -328,7 +328,7 @@ export default function RelatoriosPage() {
                   onClick={pdf}
                   className="inline-flex items-center gap-1.5 border border-slate-400 text-slate-700 hover:bg-slate-50 disabled:opacity-40 text-xs font-bold px-3 py-2 rounded-lg"
                 >
-                  <Printer size={14} /> PDF / imprimir
+                  <Printer size={18} /> PDF / imprimir
                 </button>
               </div>
             </form>
@@ -347,7 +347,7 @@ export default function RelatoriosPage() {
                     key={k}
                     type="button"
                     onClick={() => atalhoPeriodo(k)}
-                    className="text-[11px] px-2 py-0.5 rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100"
+                    className="text-[13px] px-2 py-0.5 rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100"
                   >
                     {r}
                   </button>
@@ -364,7 +364,7 @@ export default function RelatoriosPage() {
 
           {gerando && !resultado && (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
-              <Loader2 size={18} className="animate-spin inline mr-2" /> Gerando relatório...
+              <Loader2 size={22} className="animate-spin inline mr-2" /> Gerando relatório...
             </div>
           )}
 
@@ -378,7 +378,7 @@ export default function RelatoriosPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 {resultado.indicadores.map((i) => (
                   <div key={i.rotulo} className="bg-white border border-slate-200 rounded-xl p-3">
-                    <div className="text-[11px] font-bold uppercase text-slate-400">{i.rotulo}</div>
+                    <div className="text-[13px] font-bold uppercase text-slate-400">{i.rotulo}</div>
                     <div className={`text-lg font-extrabold ${i.tom ? COR_TOM[i.tom] : 'text-slate-800'}`}>{i.valor}</div>
                   </div>
                 ))}
@@ -386,7 +386,7 @@ export default function RelatoriosPage() {
 
               {resultado.avisos.map((a) => (
                 <div key={a} className="flex gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg p-3">
-                  <TriangleAlert size={14} className="shrink-0 mt-0.5" /> {a}
+                  <TriangleAlert size={18} className="shrink-0 mt-0.5" /> {a}
                 </div>
               ))}
 
@@ -400,7 +400,7 @@ export default function RelatoriosPage() {
                   ) : (
                     <div className="overflow-x-auto max-h-[70vh]">
                       <table className="w-full text-xs">
-                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[10px] sticky top-0">
+                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[12px] sticky top-0">
                           <tr>
                             {s.colunas.map((c) => (
                               <th
@@ -440,7 +440,7 @@ export default function RelatoriosPage() {
                         </tbody>
                       </table>
                       {s.linhas.length > LIMITE_TELA && (
-                        <div className="px-4 py-2 text-[11px] text-slate-500 border-t">
+                        <div className="px-4 py-2 text-[13px] text-slate-500 border-t">
                           Mostrando {LIMITE_TELA} de {s.linhas.length} linhas. Exporte em Excel ou PDF para ver todas.
                         </div>
                       )}

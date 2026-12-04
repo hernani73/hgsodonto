@@ -389,7 +389,7 @@ function ConteudoProntuario() {
               title="Voltar para pacientes"
               className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-marca-600"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-6 h-6" />
             </Link>
 
             <div ref={menuFotoRef} className="relative shrink-0">
@@ -397,7 +397,7 @@ function ConteudoProntuario() {
                 type="button"
                 onClick={() => setMenuFotoAberto((prev) => !prev)}
                 title="Opções da foto do paciente"
-                className="relative w-10 h-10 rounded-full bg-slate-100 border border-marca-600/40 flex items-center justify-center overflow-hidden cursor-pointer group"
+                className="relative w-14 h-14 rounded-full bg-slate-100 border border-marca-600/40 flex items-center justify-center overflow-hidden cursor-pointer group"
               >
                 {temFotoValida && paciente.foto_url ? (
                    
@@ -408,10 +408,10 @@ function ConteudoProntuario() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <User size={18} className="text-slate-400" />
+                  <User size={28} className="text-slate-400" />
                 )}
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                  <Camera size={13} className="text-white" />
+                  <Camera size={16} className="text-white" />
                 </div>
               </button>
 
@@ -427,7 +427,7 @@ function ConteudoProntuario() {
                         }}
                         className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
                       >
-                        <Eye size={14} className="text-marca-600" />
+                        <Eye size={18} className="text-marca-600" />
                         Ver imagem ampliada
                       </button>
                       <div className="my-1 border-t border-slate-100" />
@@ -442,7 +442,7 @@ function ConteudoProntuario() {
                     }}
                     className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                   >
-                    <Camera size={14} className="text-marca-600" />
+                    <Camera size={18} className="text-marca-600" />
                     Tirar foto com a câmera
                   </button>
 
@@ -454,7 +454,7 @@ function ConteudoProntuario() {
                     }}
                     className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                   >
-                    <ImageIcon size={14} className="text-marca-600" />
+                    <ImageIcon size={18} className="text-marca-600" />
                     Escolher da galeria
                   </button>
 
@@ -466,7 +466,7 @@ function ConteudoProntuario() {
                         onClick={handleRemoverFoto}
                         className="w-full px-3 py-2 text-left text-red-600 hover:bg-red-50 flex items-center gap-2"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={18} />
                         Remover foto
                       </button>
                     </>
@@ -477,16 +477,16 @@ function ConteudoProntuario() {
 
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-[15px] font-bold text-slate-800 leading-tight">
+                <h1 className="text-xl font-bold text-slate-800 leading-tight">
                   {paciente.nome}
                 </h1>
                 {enviandoFoto && (
-                  <span className="text-[11px] text-marca-600 animate-pulse">
+                  <span className="text-[13px] text-marca-600 animate-pulse">
                     Atualizando foto...
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[15px] text-slate-500 mt-0.5">
                 {paciente.cpf ? `CPF ${formatarCPF(paciente.cpf)}` : 'Sem CPF'}
                 {idadeTexto ? ` | ${idadeTexto}` : ''}
                 {paciente.telefone ? ` | ${formatarTelefone(paciente.telefone)}` : ''}
@@ -500,16 +500,16 @@ function ConteudoProntuario() {
                 setAbaAtiva('odontograma');
               }}
               title="Novo procedimento"
-              className="ml-2 w-6 h-6 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xs transition"
+              className="ml-3 w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-sm transition"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-7 h-7" strokeWidth={2.6} />
             </button>
           </div>
 
           <div className="flex items-center gap-3">
             {paciente.alergias && (
               <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 text-red-700 px-2.5 py-1 rounded text-xs font-medium">
-                <AlertTriangle size={14} className="shrink-0" />
+                <AlertTriangle size={18} className="shrink-0" />
                 <span>Alerta: {paciente.alergias}</span>
               </div>
             )}
@@ -519,17 +519,17 @@ function ConteudoProntuario() {
                 type="button"
                 onClick={() => setAbaAtiva('financeiro')}
                 title="Financeiro do paciente"
-                className="w-7 h-7 rounded bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition"
+                className="w-11 h-11 rounded-lg bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition"
               >
-                <DollarSign className="w-3.5 h-3.5" />
+                <DollarSign className="w-7 h-7" />
               </button>
               <button
                 type="button"
                 onClick={() => setAbaAtiva('documentos')}
                 title="Receitas e Atestados"
-                className="p-1.5 rounded hover:bg-slate-100 text-slate-500"
+                className="p-2 rounded-lg hover:bg-slate-100 text-slate-500"
               >
-                <Printer className="w-4 h-4" />
+                <Printer className="w-7 h-7" />
               </button>
             </div>
           </div>
@@ -538,11 +538,11 @@ function ConteudoProntuario() {
         {/* ALERTAS DO PACIENTE */}
         {(alertasClinicos.length > 0 || debito > 0.009 || anamnese === null ||
           (anamnese && anamneseDesatualizada(anamnese))) && (
-          <div className="flex flex-wrap items-center gap-1.5 pb-2 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 text-[13px] font-semibold">
             {alertasClinicos.map((a) => (
               <button key={a} type="button" onClick={() => setAbaAtiva('anamnese')}
                 className="inline-flex items-center gap-1 bg-red-50 border border-red-200 text-red-700 px-2 py-0.5 rounded">
-                <AlertTriangle size={12} /> {a}
+                <AlertTriangle size={15} /> {a}
               </button>
             ))}
             {anamnese === null && (
@@ -568,13 +568,13 @@ function ConteudoProntuario() {
         )}
 
         {/* ABAS HORIZONTAIS */}
-        <div className="flex items-center gap-6 overflow-x-auto text-xs">
+        <div className="flex items-center gap-7 overflow-x-auto text-base">
           {ABAS.map((aba) => (
             <button
               key={aba.id}
               type="button"
               onClick={() => setAbaAtiva(aba.id)}
-              className={`pb-2 font-semibold border-b-2 transition whitespace-nowrap ${
+              className={`pb-2.5 font-semibold border-b-2 transition whitespace-nowrap ${
                 abaAtiva === aba.id
                   ? 'border-marca-600 text-marca-600'
                   : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -594,7 +594,7 @@ function ConteudoProntuario() {
         {abaAtiva === 'odontograma' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 lg:h-full">
             {/* COLUNA ESQUERDA: ODONTOGRAMA FIXO + ÁREA INFERIOR ROLÁVEL */}
-            <div className="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 lg:h-full lg:overflow-hidden flex flex-col bg-white">
+            <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 lg:h-full lg:overflow-hidden flex flex-col bg-white">
               <OdontogramaSVG
                 pacienteId={paciente.id}
                 dataNascimento={paciente.data_nascimento}

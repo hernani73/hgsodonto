@@ -184,7 +184,7 @@ export default function TabelaPrecosPage() {
       <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            <DollarSign className="text-marca-600" size={22} />
+            <DollarSign className="text-marca-600" size={26} />
             Tabela de Preços de Procedimentos
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -194,7 +194,7 @@ export default function TabelaPrecosPage() {
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-72">
-            <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
+            <Search size={19} className="absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
               value={busca}
@@ -208,14 +208,14 @@ export default function TabelaPrecosPage() {
             onClick={() => setFormAberto(true)}
             className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-xs transition"
           >
-            <Plus size={14} /> Novo procedimento
+            <Plus size={18} /> Novo procedimento
           </button>
         </div>
       </div>
 
       {aviso && (
         <div className="bg-green-50 border border-green-200 text-green-800 text-xs font-medium rounded-xl px-4 py-3 flex items-center gap-2">
-          <CheckCircle2 size={15} className="shrink-0" /> {aviso}
+          <CheckCircle2 size={19} className="shrink-0" /> {aviso}
         </div>
       )}
 
@@ -233,7 +233,7 @@ export default function TabelaPrecosPage() {
               className="p-1 text-slate-400 hover:text-slate-600 rounded"
               title="Fechar"
             >
-              <X size={16} />
+              <X size={20} />
             </button>
           </div>
 
@@ -306,7 +306,7 @@ export default function TabelaPrecosPage() {
               disabled={salvandoNovo}
               className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition disabled:opacity-50"
             >
-              <Plus size={14} /> {salvandoNovo ? 'Cadastrando...' : 'Cadastrar'}
+              <Plus size={18} /> {salvandoNovo ? 'Cadastrando...' : 'Cadastrar'}
             </button>
           </div>
         </form>
@@ -366,7 +366,7 @@ export default function TabelaPrecosPage() {
                               onClick={salvarNovoNome}
                               className="inline-flex items-center gap-1 bg-marca-600 hover:bg-marca-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50"
                             >
-                              <Check size={14} /> {salvandoNome ? 'Renomeando...' : 'Salvar nome'}
+                              <Check size={18} /> {salvandoNome ? 'Renomeando...' : 'Salvar nome'}
                             </button>
                             <button
                               type="button"
@@ -381,7 +381,7 @@ export default function TabelaPrecosPage() {
                           <span className="text-sm font-medium text-slate-800 flex items-center gap-2">
                             {proc}
                             {personalizado && (
-                              <span className="text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                              <span className="text-[12px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
                                 Cadastrado pela clínica
                               </span>
                             )}
@@ -423,11 +423,11 @@ export default function TabelaPrecosPage() {
                           >
                             {isSalvo ? (
                               <>
-                                <CheckCircle2 size={14} /> Salvo
+                                <CheckCircle2 size={18} /> Salvo
                               </>
                             ) : (
                               <>
-                                <Save size={14} /> {isSalvando ? '...' : 'Salvar'}
+                                <Save size={18} /> {isSalvando ? '...' : 'Salvar'}
                               </>
                             )}
                           </button>
@@ -440,7 +440,7 @@ export default function TabelaPrecosPage() {
                               title="Renomear procedimento (atualiza os prontuários)"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-marca-700 hover:bg-marca-50 transition"
                             >
-                              <Pencil size={15} />
+                              <Pencil size={19} />
                             </button>
                             <button
                               type="button"
@@ -448,7 +448,7 @@ export default function TabelaPrecosPage() {
                               title="Remover procedimento da tabela"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={19} />
                             </button>
                             </>
                           ) : (

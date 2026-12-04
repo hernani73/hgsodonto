@@ -31,6 +31,8 @@ import {
   type MenuProcedimentoAberto,
 } from '@/components/prontuario/MenuAcoesProcedimento';
 import { familiaEndodontica, tipoDetalhe, variantePorCanais } from '@/lib/detalhesClinicos';
+import { IconeProcedimento } from '@/components/prontuario/IconeProcedimento';
+import { ATALHOS_PROCEDIMENTO, tipoIconeProcedimento, type TipoIconeProcedimento } from '@/lib/iconesProcedimento';
 
 interface OdontogramaSVGProps {
   pacienteId: string;
@@ -449,6 +451,10 @@ export function OdontogramaSVG({
     'Restauração em Resina Fotopolimerizável (1 Face)'
   );
   const [buscaProc, setBuscaProc] = useState('');
+  // Atalho da barra de ícones: mostra só os procedimentos daquele tipo.
+  const [tipoAtalho, setTipoAtalho] = useState<TipoIconeProcedimento | null>(null);
+  const procedimentoVisivel = (item: string, termo = buscaProc, tipo = tipoAtalho) =>
+    item.toLowerCase().includes(termo.toLowerCase()) && (!tipo || tipoIconeProcedimento(item) === tipo);
   // Nome digitado em "+ Outro procedimento personalizado..." (procedimento === 'CUSTOM').
   const [nomePersonalizado, setNomePersonalizado] = useState('');
 
@@ -459,9 +465,21 @@ export function OdontogramaSVG({
     if (procedimento === 'CUSTOM') return;
     const visiveis = catalogoProcedimentos
       .flatMap((g) => g.itens)
-      .filter((item) => item.toLowerCase().includes(termo.toLowerCase()));
+      .filter((item) => procedimentoVisivel(item, termo));
     if (visiveis.length > 0 && !visiveis.includes(procedimento)) {
-      setProcedimento(visiveis[0]);
+      escolherProcedimento(visiveis[0]);
+    }
+  }
+
+  function escolherAtalho(tipo: TipoIconeProcedimento) {
+    const novo = tipoAtalho === tipo ? null : tipo;
+    setTipoAtalho(novo);
+    if (procedimento === 'CUSTOM' || !novo) return;
+    const visiveis = catalogoProcedimentos
+      .flatMap((g) => g.itens)
+      .filter((item) => procedimentoVisivel(item, buscaProc, novo));
+    if (visiveis.length > 0 && !visiveis.includes(procedimento)) {
+      escolherProcedimento(visiveis[0]);
     }
   }
   const [status, setStatus] = useState<StatusClinico>('PLANEJADO');
@@ -1002,10 +1020,10 @@ export function OdontogramaSVG({
           onClick={() => toggleDenteInteiro(numero)}
           title={`Dente ${numero} (Não erupcionado / esfoliado pela idade — clique para selecionar)`}
           className={`flex flex-col items-center justify-center w-full ${
-            tipoDenticao === 'MISTA' ? 'min-h-[60px]' : 'min-h-[88px]'
+            tipoDenticao === 'MISTA' ? 'min-h-[84px]' : 'min-h-[124px]'
           } opacity-30 hover:opacity-70 cursor-pointer transition`}
         >
-          <span className="text-[11px] font-semibold text-slate-600">
+          <span className="text-[13px] font-semibold text-slate-600">
             {isDeciduo ? numero : numero % 10}
           </span>
         </div>
@@ -1042,7 +1060,7 @@ export function OdontogramaSVG({
               : `Dente ${numero} extraído - Clique para selecionar`
           }
           className={`flex flex-col items-center justify-between w-full ${
-            tipoDenticao === 'MISTA' ? 'min-h-[60px]' : 'min-h-[88px]'
+            tipoDenticao === 'MISTA' ? 'min-h-[84px]' : 'min-h-[124px]'
           } p-0.5 rounded border border-dashed cursor-pointer transition ${
             isDenteSelecionado
               ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-400'
@@ -1063,7 +1081,7 @@ export function OdontogramaSVG({
             <svg
               viewBox="0 0 60 90"
               className={`w-full ${
-                tipoDenticao === 'MISTA' ? 'max-w-[22px]' : 'max-w-[32px]'
+                tipoDenticao === 'MISTA' ? 'max-w-[30px]' : 'max-w-[44px]'
               } h-auto ${isInferior ? 'rotate-180' : ''}`}
             >
               {visualAusente.implante && (
@@ -1101,14 +1119,14 @@ export function OdontogramaSVG({
               )}
             </svg>
           ) : !extraidoRealizado ? (
-            <div className="my-auto text-[11px] font-semibold text-slate-600">Aus.</div>
+            <div className="my-auto text-[13px] font-semibold text-slate-600">Aus.</div>
           ) : (
             // X no lugar do dente extraído (exodontia realizada)
             <svg
               viewBox="0 0 60 90"
               aria-label="Dente ausente"
               className={`w-full ${
-                tipoDenticao === 'MISTA' ? 'max-w-[22px]' : 'max-w-[32px]'
+                tipoDenticao === 'MISTA' ? 'max-w-[30px]' : 'max-w-[44px]'
               } h-auto my-auto`}
             >
               <g stroke={COR_STATUS.REALIZADO} strokeWidth="5" strokeLinecap="round">
@@ -1128,7 +1146,7 @@ export function OdontogramaSVG({
               title={`Restaurar dente ${numero} no mapa`}
               className="text-slate-500 hover:text-blue-700"
             >
-              <RotateCcw size={12} />
+              <RotateCcw size={15} />
             </button>
           ) : (
             // Ausente por extração realizada: volta se a extração deixar de ser "Realizado".
@@ -1183,16 +1201,16 @@ export function OdontogramaSVG({
     // Dente extraído com implante: só o implante (e a coroa, se houver uma lançada).
     const mostrarCoroa = !(ausenteComImplante && !visual.coroa && !protese);
 
-    // Mesmo tamanho do EasyDental: molar com ~25 px de largura e ~57 px de altura
-    // (a imagem tem margem transparente, por isso o quadro é um pouco mais largo).
+    // Tamanho próximo ao do EasyDental: molar com até 44 px de largura (encolhe se a
+    // coluna for estreita; a imagem tem margem transparente nas laterais).
     const larguraMaximaDente =
       tipoDenticao === 'MISTA'
         ? isDeciduo
-          ? 'w-full max-w-[20px]'
-          : 'w-full max-w-[24px]'
+          ? 'w-full max-w-[28px]'
+          : 'w-full max-w-[34px]'
         : isDeciduo
-        ? 'w-full max-w-[26px]'
-        : 'w-full max-w-[31px]';
+        ? 'w-full max-w-[36px]'
+        : 'w-full max-w-[44px]';
 
     const tipoImagem: TipoDente = isDeciduo
       ? isDeciduoSegundoMolar
@@ -1436,11 +1454,11 @@ export function OdontogramaSVG({
     const larguraMaximaOclusal =
       tipoDenticao === 'MISTA'
         ? isDeciduo
-          ? 'max-w-[18px]'
-          : 'max-w-[21px]'
+          ? 'max-w-[25px]'
+          : 'max-w-[30px]'
         : isDeciduo
-        ? 'max-w-[23px]'
-        : 'max-w-[27px]';
+        ? 'max-w-[32px]'
+        : 'max-w-[38px]';
 
     // Vista oclusal no estilo do EasyDental: oval cinza-claro com um retângulo no
     // centro e as 5 faces clicáveis (4 trapézios + centro), coloridas quando há
@@ -1525,7 +1543,7 @@ export function OdontogramaSVG({
     );
 
     // Número do dente: sempre visível, em negrito e com bom contraste
-    const classeNumero = `text-[12px] leading-none ${
+    const classeNumero = `text-[16px] font-semibold leading-none ${
       isDenteSelecionado
         ? 'text-blue-700 font-bold'
         : isDeciduo
@@ -1614,7 +1632,7 @@ export function OdontogramaSVG({
             title={`Restaurar dente ${numero} no mapa`}
             className="text-slate-400 hover:text-blue-700"
           >
-            <RotateCcw size={10} />
+            <RotateCcw size={13} />
           </button>
         )}
       </>
@@ -1777,7 +1795,7 @@ export function OdontogramaSVG({
               key={valorDenticao}
               type="button"
               onClick={() => setTipoDenticao(valorDenticao)}
-              className={`px-2.5 py-1 rounded text-[12px] transition ${
+              className={`px-2.5 py-1 rounded text-[14px] transition ${
                 tipoDenticao === valorDenticao
                   ? 'bg-slate-200 text-slate-900 font-semibold'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
@@ -1787,13 +1805,13 @@ export function OdontogramaSVG({
             </button>
           ))}
           {cronologia.idadeAnos !== null && (
-            <span className="ml-1 text-[12px] text-slate-500">
+            <span className="ml-1 text-[14px] text-slate-500">
               Cronologia: {Math.floor(cronologia.idadeAnos)} anos
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[12px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-3 text-[14px] text-slate-600">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-green-600 inline-block"></span> Observado
           </span>
@@ -1810,14 +1828,14 @@ export function OdontogramaSVG({
       <div className="flex-1 lg:overflow-y-auto space-y-2.5 pr-0.5">
         <div className="bg-white p-3 rounded border border-slate-300">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-[13px] font-semibold text-slate-800">Lançar procedimento / achado</h3>
-            <span className="text-[12px] text-slate-500">
+            <h3 className="text-[15px] font-semibold text-slate-800">Lançar procedimento / achado</h3>
+            <span className="text-[14px] text-slate-500">
               Clique no dente ou na face oclusal acima
             </span>
           </div>
 
           {dentesSelecionados.length > 0 && facesSelecionadas.length > 0 ? (
-            <form onSubmit={handleAdicionarProcedimento} className="space-y-2.5 text-[13px]">
+            <form onSubmit={handleAdicionarProcedimento} className="space-y-2.5 text-[15px]">
               <div className="bg-marca-50/70 border border-marca-600/40 p-2 rounded space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[#0b5461]">
@@ -1836,7 +1854,7 @@ export function OdontogramaSVG({
                         disabled={salvando}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
                       >
-                        <EyeOff size={13} /> Marcar ausente
+                        <EyeOff size={16} /> Marcar ausente
                       </button>
                     )}
                     <button
@@ -1880,24 +1898,43 @@ export function OdontogramaSVG({
                   )}
               </div>
 
+              {/* Barra de ícones por tipo de procedimento */}
+              <div className="flex flex-wrap items-center gap-1 rounded border border-slate-300 bg-white px-1.5 py-1">
+                {ATALHOS_PROCEDIMENTO.map((at) => {
+                  const ativo = tipoAtalho === at.tipo;
+                  return (
+                    <button
+                      key={at.tipo}
+                      type="button"
+                      onClick={() => escolherAtalho(at.tipo)}
+                      title={ativo ? `${at.rotulo} (clique para mostrar todos)` : at.rotulo}
+                      aria-pressed={ativo}
+                      className={`p-1 rounded-md transition ${
+                        ativo ? 'bg-marca-100 ring-2 ring-marca-500' : 'hover:bg-slate-100'
+                      }`}
+                    >
+                      <IconeProcedimento tipo={at.tipo} tamanho={38} />
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={buscaProc}
                   onChange={(e) => filtrarProcedimentos(e.target.value)}
                   placeholder="Filtrar procedimento..."
-                  className="w-full border border-slate-400 rounded px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-500 bg-slate-50 focus:bg-white focus:outline-none focus:border-marca-600"
+                  className="w-full border border-slate-400 rounded px-2.5 py-1.5 text-[15px] text-slate-900 placeholder:text-slate-500 bg-slate-50 focus:bg-white focus:outline-none focus:border-marca-600"
                 />
 
                 <select
                   value={procedimento}
                   onChange={(e) => escolherProcedimento(e.target.value)}
-                  className="w-full border border-slate-400 rounded px-2 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-marca-600"
+                  className="w-full border border-slate-400 rounded px-2 py-1.5 text-[15px] text-slate-900 focus:outline-none focus:border-marca-600"
                 >
                   {catalogoProcedimentos.map((grupo) => {
-                    const itensFiltrados = grupo.itens.filter((item) =>
-                      item.toLowerCase().includes(buscaProc.toLowerCase())
-                    );
+                    const itensFiltrados = grupo.itens.filter((item) => procedimentoVisivel(item));
                     if (itensFiltrados.length === 0) return null;
 
                     return (
@@ -1921,7 +1958,7 @@ export function OdontogramaSVG({
                   placeholder="Digite o nome exato do procedimento..."
                   value={nomePersonalizado}
                   onChange={(e) => setNomePersonalizado(e.target.value)}
-                  className="w-full border border-marca-600 bg-marca-50/30 rounded px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-500 focus:outline-none"
+                  className="w-full border border-marca-600 bg-marca-50/30 rounded px-2.5 py-1.5 text-[15px] text-slate-900 placeholder:text-slate-500 focus:outline-none"
                 />
               )}
 
@@ -1936,7 +1973,7 @@ export function OdontogramaSVG({
                         : 'text-slate-700 hover:bg-green-50'
                     }`}
                   >
-                    <Eye size={12} /> Observado
+                    <Eye size={15} /> Observado
                   </button>
                   <button
                     type="button"
@@ -1947,7 +1984,7 @@ export function OdontogramaSVG({
                         : 'text-slate-700 hover:bg-red-50'
                     }`}
                   >
-                    <Clock size={12} /> A Realizar
+                    <Clock size={15} /> A Realizar
                   </button>
                   <button
                     type="button"
@@ -1958,12 +1995,12 @@ export function OdontogramaSVG({
                         : 'text-slate-700 hover:bg-blue-50'
                     }`}
                   >
-                    <CheckCircle2 size={12} /> Realizado
+                    <CheckCircle2 size={15} /> Realizado
                   </button>
                 </div>
 
                 <div className="sm:col-span-5 relative">
-                  <DollarSign size={13} className="absolute left-2 top-2 text-slate-500" />
+                  <DollarSign size={16} className="absolute left-2 top-2 text-slate-500" />
                   <input
                     type="number"
                     step="0.01"
@@ -1971,7 +2008,7 @@ export function OdontogramaSVG({
                     placeholder={status === 'OBSERVADO' ? 'Sem valor' : 'Valor R$'}
                     value={status === 'OBSERVADO' ? '' : valor}
                     onChange={(e) => setValor(e.target.value)}
-                    className="w-full border border-slate-400 rounded pl-6 pr-2 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-marca-600 disabled:bg-slate-100"
+                    className="w-full border border-slate-400 rounded pl-6 pr-2 py-1.5 text-[15px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-marca-600 disabled:bg-slate-100"
                   />
                 </div>
               </div>
@@ -1981,7 +2018,7 @@ export function OdontogramaSVG({
                   value={profissionalId}
                   onChange={(e) => setProfissionalId(e.target.value)}
                   title="Profissional responsável (usado no cálculo de comissões)"
-                  className="w-full border border-slate-400 rounded px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-marca-600"
+                  className="w-full border border-slate-400 rounded px-2.5 py-1.5 text-[15px] text-slate-900 focus:outline-none focus:border-marca-600"
                 >
                   <option value="">
                     Profissional: {profissionaisAtivos.find((p) => p.padrao)?.nome ?? 'padrão'} (padrão)
@@ -1999,9 +2036,9 @@ export function OdontogramaSVG({
               <button
                 type="submit"
                 disabled={salvando}
-                className="w-full flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white py-2 rounded text-[13px] font-bold transition disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white py-2 rounded text-[15px] font-bold transition disabled:opacity-50"
               >
-                <Plus size={15} />
+                <Plus size={19} />
                 {salvando
                   ? 'Salvando...'
                   : dentesSelecionados.length > 1
@@ -2010,7 +2047,7 @@ export function OdontogramaSVG({
               </button>
             </form>
           ) : (
-            <div className="py-2.5 px-4 text-center border border-dashed border-slate-300 rounded text-[12px] text-slate-500">
+            <div className="py-2.5 px-4 text-center border border-dashed border-slate-300 rounded text-[14px] text-slate-500">
               Selecione um dente ou face oclusal no mapa acima para lançar um procedimento.
             </div>
           )}
@@ -2027,7 +2064,7 @@ export function OdontogramaSVG({
 
           if (dentesAtivos.length === 0) {
             return (
-              <div className="bg-[#f8fafc] rounded border border-dashed border-slate-300 px-3 py-2.5 text-center text-[12px] text-slate-500">
+              <div className="bg-[#f8fafc] rounded border border-dashed border-slate-300 px-3 py-2.5 text-center text-[14px] text-slate-500">
                 Clique em um ou mais dentes acima (ou em um procedimento ao lado) para visualizar aqui apenas o histórico do dente selecionado.
               </div>
             );
@@ -2047,7 +2084,7 @@ export function OdontogramaSVG({
             <div className="bg-white rounded border border-slate-300 overflow-hidden">
               {/* Cabeçalho em forma de aba, como "Boca | Dente 48" no EasyDental */}
               <div className="flex items-end justify-between border-b border-slate-300 bg-[#f4f6f8] px-2 pt-1.5">
-                <span className="px-3 py-1.5 -mb-px bg-white border border-slate-300 border-b-white rounded-t text-[13px] text-slate-800">
+                <span className="px-3 py-1.5 -mb-px bg-white border border-slate-300 border-b-white rounded-t text-[15px] text-slate-800">
                   {dentesOrdenados.length === 1
                     ? `Dente ${dentesOrdenados.at(0)}`
                     : `Dentes ${dentesOrdenados.join(', ')}`}
@@ -2060,14 +2097,14 @@ export function OdontogramaSVG({
                     setFacesSelecionadas([]);
                     onSelecionarDenteFocado?.(null);
                   }}
-                  className="mb-1.5 text-[12px] text-slate-500 hover:text-slate-800 hover:underline"
+                  className="mb-1.5 text-[14px] text-slate-500 hover:text-slate-800 hover:underline"
                 >
                   Limpar seleção
                 </button>
               </div>
 
               {listaHistoricoDente.length === 0 ? (
-                <div className="p-3 text-center text-[12px] text-slate-500">
+                <div className="p-3 text-center text-[14px] text-slate-500">
                   Nenhum procedimento registrado para{' '}
                   {dentesOrdenados.length === 1
                     ? `o dente ${dentesOrdenados.at(0)}`
@@ -2086,17 +2123,18 @@ export function OdontogramaSVG({
                         title="Clique para ver as opções do procedimento"
                         className="px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 cursor-pointer"
                       >
-                        <div className="min-w-0">
-                          <div className="text-[13px] text-slate-800 leading-snug">
+                        <IconeProcedimento nome={item.procedimento} tamanho={40} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[15px] text-slate-800 leading-snug">
                             {resumo.titulo}
-                            <span className="ml-1.5 text-[12px] text-slate-500">{regiaoDoRegistro(item)}</span>
+                            <span className="ml-1.5 text-[14px] text-slate-500">{regiaoDoRegistro(item)}</span>
                           </div>
                           <LinhaStatus reg={item} />
                           <ResumoDetalhes reg={item} />
                         </div>
 
                         <div
-                          className="flex items-center gap-2 shrink-0 text-[12px] text-slate-700"
+                          className="flex items-center gap-2 shrink-0 text-[14px] text-slate-700"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <span>
@@ -2113,7 +2151,7 @@ export function OdontogramaSVG({
                             title="Excluir"
                             className="p-0.5 text-slate-400 hover:text-red-600"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-[18px] h-[18px]" />
                           </button>
                           <button
                             type="button"
@@ -2127,9 +2165,9 @@ export function OdontogramaSVG({
                             className="p-0.5"
                           >
                             {statusAtual === 'REALIZADO' ? (
-                              <CheckSquare className="w-4 h-4 text-blue-700" />
+                              <CheckSquare className="w-5 h-5 text-blue-700" />
                             ) : (
-                              <Square className="w-4 h-4 text-slate-400 hover:text-blue-600" />
+                              <Square className="w-5 h-5 text-slate-400 hover:text-blue-600" />
                             )}
                           </button>
                         </div>

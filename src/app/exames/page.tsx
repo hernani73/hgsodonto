@@ -84,14 +84,14 @@ export default function CentralIdocPage() {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-marca-600 hover:bg-marca-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition"
         >
-          Acessar Portal iDoc <ExternalLink size={16} />
+          Acessar Portal iDoc <ExternalLink size={20} />
         </a>
       </div>
 
       {/* Barra de Busca e Filtro por Modalidade */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
+          <Search className="absolute left-3 top-2.5 text-slate-400" size={22} />
           <input
             type="text"
             placeholder="Buscar por nome do paciente ou descrição do exame..."
@@ -147,7 +147,7 @@ export default function CentralIdocPage() {
 
                   {exame.pacientes?.nome && (
                     <div className="flex items-center gap-1 text-xs text-slate-600 mt-0.5">
-                      <User size={12} className="text-marca-600" />
+                      <User size={15} className="text-marca-600" />
                       Paciente: <strong className="text-slate-700">{exame.pacientes.nome}</strong>
                     </div>
                   )}
@@ -160,7 +160,7 @@ export default function CentralIdocPage() {
                       onClick={() => setExameAberto(exame)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition"
                     >
-                      <Eye size={14} />
+                      <Eye size={18} />
                       Negatoscópio
                     </button>
                   )}
@@ -172,7 +172,7 @@ export default function CentralIdocPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-marca-50 hover:bg-marca-100 text-marca-800 rounded-lg text-xs font-semibold transition"
                     >
-                      <ExternalLink size={14} />
+                      <ExternalLink size={18} />
                       Abrir iDoc
                     </a>
                   )}

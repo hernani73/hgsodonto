@@ -172,7 +172,7 @@ export default function FinanceiroPage() {
             onClick={() => abrirModalComTipo('RECEITA')}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition"
           >
-            <Plus size={18} />
+            <Plus size={22} />
             Nova Receita
           </button>
 
@@ -180,7 +180,7 @@ export default function FinanceiroPage() {
             onClick={() => abrirModalComTipo('DESPESA')}
             className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition"
           >
-            <Plus size={18} />
+            <Plus size={22} />
             Nova Despesa
           </button>
         </div>
@@ -191,7 +191,7 @@ export default function FinanceiroPage() {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-emerald-600 mb-2">
             <span className="text-xs font-bold uppercase">Entradas (Recebido)</span>
-            <ArrowUpCircle size={20} />
+            <ArrowUpCircle size={24} />
           </div>
           <div className="text-2xl font-bold text-slate-800">
             R$ {totalReceitasPagas.toFixed(2)}
@@ -201,7 +201,7 @@ export default function FinanceiroPage() {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-rose-600 mb-2">
             <span className="text-xs font-bold uppercase">Saídas (Pago)</span>
-            <ArrowDownCircle size={20} />
+            <ArrowDownCircle size={24} />
           </div>
           <div className="text-2xl font-bold text-slate-800">
             R$ {totalDespesasPagas.toFixed(2)}
@@ -211,7 +211,7 @@ export default function FinanceiroPage() {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-marca-600 mb-2">
             <span className="text-xs font-bold uppercase">Saldo em Caixa</span>
-            <Wallet size={20} />
+            <Wallet size={24} />
           </div>
           <div
             className={`text-2xl font-bold ${
@@ -225,7 +225,7 @@ export default function FinanceiroPage() {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-amber-600 mb-2">
             <span className="text-xs font-bold uppercase">A Receber (Pendente)</span>
-            <Clock size={20} />
+            <Clock size={24} />
           </div>
           <div className="text-2xl font-bold text-amber-700">
             R$ {totalAReceber.toFixed(2)}
@@ -237,7 +237,7 @@ export default function FinanceiroPage() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
-            <Filter size={16} className="text-slate-400" />
+            <Filter size={20} className="text-slate-400" />
             Movimentações ({lancamentosFiltrados.length})
           </div>
 
@@ -332,11 +332,11 @@ export default function FinanceiroPage() {
                       >
                         {item.status === 'PAGO' ? (
                           <>
-                            <CheckCircle2 size={14} /> Pago
+                            <CheckCircle2 size={18} /> Pago
                           </>
                         ) : (
                           <>
-                            <Clock size={14} /> Pendente
+                            <Clock size={18} /> Pendente
                           </>
                         )}
                       </button>
@@ -347,7 +347,7 @@ export default function FinanceiroPage() {
                         title="Excluir lançamento"
                         className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={20} />
                       </button>
                     </td>
                   </tr>
@@ -369,7 +369,7 @@ export default function FinanceiroPage() {
                 onClick={() => setModalAberto(false)}
                 className="text-slate-400 hover:text-slate-600"
               >
-                <X size={20} />
+                <X size={24} />
               </button>
             </div>
 
@@ -541,7 +541,7 @@ export default function FinanceiroPage() {
                   disabled={salvando}
                   className="flex items-center gap-2 px-5 py-2 bg-marca-600 hover:bg-marca-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
                 >
-                  <Save size={18} />
+                  <Save size={22} />
                   {salvando ? 'Salvando...' : 'Salvar Lançamento'}
                 </button>
               </div>

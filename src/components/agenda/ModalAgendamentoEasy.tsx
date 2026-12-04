@@ -24,13 +24,13 @@ export function MenuRapidoHorario({
     <div className="w-64 rounded-md border border-slate-200 bg-white shadow-lg overflow-hidden z-50">
       <div className="bg-slate-50 px-3 py-2 text-center border-b border-slate-200 relative">
         <p className="text-xs font-semibold text-slate-700">{dataHoraLabel}</p>
-        <p className="text-[11px] text-slate-500">{diaSemana}</p>
+        <p className="text-[13px] text-slate-500">{diaSemana}</p>
         <button
           type="button"
           onClick={onClose}
           className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-[18px] h-[18px]" />
         </button>
       </div>
 
@@ -40,7 +40,7 @@ export function MenuRapidoHorario({
           onClick={() => onSelect('paciente')}
           className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-marca-50 hover:text-marca-800 transition-colors"
         >
-          <CalendarPlus className="w-4 h-4 text-slate-500" />
+          <CalendarPlus className="w-5 h-5 text-slate-500" />
           <span>Agendar paciente</span>
         </button>
 
@@ -49,7 +49,7 @@ export function MenuRapidoHorario({
           onClick={() => onSelect('novo_paciente')}
           className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-marca-50 hover:text-marca-800 transition-colors"
         >
-          <UserPlus className="w-4 h-4 text-slate-500" />
+          <UserPlus className="w-5 h-5 text-slate-500" />
           <span>Novo paciente</span>
         </button>
 
@@ -58,7 +58,7 @@ export function MenuRapidoHorario({
           onClick={() => onSelect('compromisso')}
           className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-marca-50 hover:text-marca-800 transition-colors"
         >
-          <BellRing className="w-4 h-4 text-slate-500" />
+          <BellRing className="w-5 h-5 text-slate-500" />
           <span>Agendar compromisso</span>
         </button>
       </div>
@@ -173,7 +173,7 @@ export function ModalAgendamentoCompromisso({
             onClick={onClose}
             className="rounded bg-marca-600 p-1 text-white hover:bg-marca-700"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 

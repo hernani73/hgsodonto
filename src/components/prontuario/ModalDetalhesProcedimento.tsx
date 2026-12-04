@@ -69,10 +69,10 @@ function Selecao({
           title="Limpar"
           className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-500 hover:text-red-600"
         >
-          <X size={13} />
+          <X size={16} />
         </button>
       )}
-      <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 text-[10px]">
+      <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 text-[12px]">
         ▼
       </span>
     </div>
@@ -125,7 +125,7 @@ function Moldura({
         <div className="relative px-24 py-2.5 border-b border-slate-200 text-center">
           <span className="text-[15px] font-semibold text-marca-600">{titulo}</span>
           {dente ? (
-            <span className="hidden sm:block absolute right-10 top-1/2 -translate-y-1/2 font-bold text-slate-700 text-[13px]">
+            <span className="hidden sm:block absolute right-10 top-1/2 -translate-y-1/2 font-bold text-slate-700 text-[15px]">
               Dente {dente}
             </span>
           ) : null}
@@ -135,12 +135,12 @@ function Moldura({
             title="Fechar"
             className="absolute right-2 top-1/2 -translate-y-1/2 bg-marca-600 hover:bg-marca-700 text-white rounded-sm p-0.5"
           >
-            <X size={14} />
+            <X size={18} />
           </button>
         </div>
         <div className="flex-1 overflow-auto p-3 sm:p-5">
           {dente ? (
-            <div className="sm:hidden font-bold text-slate-700 text-[13px] mb-2">Dente {dente}</div>
+            <div className="sm:hidden font-bold text-slate-700 text-[15px] mb-2">Dente {dente}</div>
           ) : null}
           {children}
         </div>
@@ -192,7 +192,7 @@ function Avisos({ semColuna, erro }: { semColuna: boolean; erro: string | null }
     <>
       {semColuna && (
         <p className="mb-3 flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-900 rounded px-3 py-2">
-          <AlertTriangle size={14} className="shrink-0 mt-0.5" /> {AVISO_MIGRATION}
+          <AlertTriangle size={18} className="shrink-0 mt-0.5" /> {AVISO_MIGRATION}
         </p>
       )}
       {erro && (
@@ -275,7 +275,7 @@ function ModalEndodontia({ registro, onFechar, onSalvo }: ModalProps) {
     onSalvo();
   }
 
-  const th = 'px-1 pb-1 text-left font-bold text-slate-800 text-[13px] whitespace-nowrap';
+  const th = 'px-1 pb-1 text-left font-bold text-slate-800 text-[15px] whitespace-nowrap';
 
   // Canais esperados para o dente (incisivos e caninos 1, pré-molares superiores 2...).
   const padraoDoDente = canaisPadraoDoDente(registro.numero_dente);
@@ -333,7 +333,7 @@ function ModalEndodontia({ registro, onFechar, onSalvo }: ModalProps) {
                     title="Excluir canal"
                     className="text-slate-600 hover:text-red-600 p-0.5"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={19} />
                   </button>
                 </td>
                 <td>
@@ -426,7 +426,7 @@ function ModalEndodontia({ registro, onFechar, onSalvo }: ModalProps) {
             ] as const
           ).map(([rotulo, chave, opcoes, placeholder]) => (
             <div key={chave} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-              <label className="sm:w-48 sm:text-right font-bold text-slate-800 text-[13px] shrink-0">
+              <label className="sm:w-48 sm:text-right font-bold text-slate-800 text-[15px] shrink-0">
                 {rotulo}:
               </label>
               <Selecao
@@ -448,7 +448,7 @@ function ModalEndodontia({ registro, onFechar, onSalvo }: ModalProps) {
 
       <div className="border-t border-slate-200 mt-5 pt-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-          <label className="sm:w-48 sm:text-right font-bold text-slate-800 text-[13px] shrink-0">
+          <label className="sm:w-48 sm:text-right font-bold text-slate-800 text-[15px] shrink-0">
             Histórico do procedimento:
           </label>
           <div className="flex-1 flex items-center gap-2">
@@ -500,7 +500,7 @@ function ModalEndodontia({ registro, onFechar, onSalvo }: ModalProps) {
                     title="Remover anotação"
                     className="text-slate-400 hover:text-red-600"
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={15} />
                   </button>
                 </li>
               ))}
@@ -547,7 +547,7 @@ function ModalImplante({ registro, onFechar, onSalvo }: ModalProps) {
     onSalvo();
   }
 
-  const rotulo = 'sm:w-44 sm:text-right font-bold text-slate-800 text-[13px] shrink-0';
+  const rotulo = 'sm:w-44 sm:text-right font-bold text-slate-800 text-[15px] shrink-0';
   const linha = 'flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2';
 
   return (
