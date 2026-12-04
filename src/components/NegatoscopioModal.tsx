@@ -87,20 +87,20 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
           <div className="text-sm font-bold text-white truncate">
             Negatoscópio{titulo ? ` — ${titulo}` : ''}
           </div>
-          <div className="text-[11px] text-slate-300">
+          <div className="text-[13px] text-slate-300">
             Arraste para mover • Role o mouse para zoom • ESC para fechar
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className={btn} onClick={() => alterarZoom(-0.25)} title="Diminuir zoom (-)">
-            <ZoomOut size={14} />
+            <ZoomOut size={18} />
           </button>
           <span className="text-xs font-bold text-white w-12 text-center">
             {Math.round(zoom * 100)}%
           </span>
           <button type="button" className={btn} onClick={() => alterarZoom(0.25)} title="Aumentar zoom (+)">
-            <ZoomIn size={14} />
+            <ZoomIn size={18} />
           </button>
           <button
             type="button"
@@ -108,7 +108,7 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
             onClick={() => setRotacao((r) => (r + 90) % 360)}
             title="Girar 90°"
           >
-            <RotateCw size={14} /> Girar
+            <RotateCw size={18} /> Girar
           </button>
           <button
             type="button"
@@ -116,10 +116,10 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
             onClick={() => setInvertido((v) => !v)}
             title="Inverter tons (negativo)"
           >
-            <Contrast size={14} /> Inverter
+            <Contrast size={18} /> Inverter
           </button>
           <button type="button" className={btn} onClick={resetar} title="Restaurar visualização (0)">
-            <RefreshCcw size={14} /> Restaurar
+            <RefreshCcw size={18} /> Restaurar
           </button>
           <LinkPrivado
             href={imagemUrl}
@@ -128,7 +128,7 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
             className={btn}
             title="Abrir imagem original em nova aba"
           >
-            <Maximize2 size={14} /> Original
+            <Maximize2 size={18} /> Original
           </LinkPrivado>
           <button
             type="button"
@@ -136,7 +136,7 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition"
             title="Fechar (ESC)"
           >
-            <X size={14} /> Fechar
+            <X size={18} /> Fechar
           </button>
         </div>
       </div>
@@ -214,7 +214,7 @@ export function NegatoscopioModal({ imagemUrl, titulo, onFechar }: NegatoscopioM
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-marca-600 hover:bg-marca-500 text-white text-xs font-bold"
             >
-              <ExternalLink size={13} /> Testar o link da imagem
+              <ExternalLink size={16} /> Testar o link da imagem
             </LinkPrivado>
           </div>
         ) : (

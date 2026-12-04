@@ -60,7 +60,7 @@ export function GeradorDocumentos({ paciente }: GeradorDocumentosProps) {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Pill size={15} /> RECEITUÁRIO
+            <Pill size={19} /> RECEITUÁRIO
           </button>
 
           <button
@@ -72,7 +72,7 @@ export function GeradorDocumentos({ paciente }: GeradorDocumentosProps) {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <FileCheck2 size={15} /> ATESTADO
+            <FileCheck2 size={19} /> ATESTADO
           </button>
         </div>
 
@@ -109,7 +109,7 @@ export function GeradorDocumentos({ paciente }: GeradorDocumentosProps) {
           <div className="space-y-3 pt-2 border-t border-slate-100">
             <div>
               <label className="flex items-center gap-1 text-xs font-bold text-slate-600 mb-1.5">
-                <Sparkles size={13} className="text-marca-600" /> Modelos Rápidos
+                <Sparkles size={16} className="text-marca-600" /> Modelos Rápidos
               </label>
               <div className="flex flex-col gap-1.5">
                 {MODELOS_PRESCRICAO.map((mod) => (
@@ -210,7 +210,7 @@ export function GeradorDocumentos({ paciente }: GeradorDocumentosProps) {
           onClick={handleImprimir}
           className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-lg text-sm font-semibold shadow-sm transition"
         >
-          <Printer size={18} />
+          <Printer size={22} />
           Imprimir / Salvar PDF
         </button>
       </div>

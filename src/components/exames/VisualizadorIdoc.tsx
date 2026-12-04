@@ -282,7 +282,7 @@ export function VisualizadorIdoc({
                 Foto da Câmera ou Arquivo (JPG, PNG, WEBP ou PDF)
               </label>
               <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-marca-500 bg-slate-50 hover:bg-marca-50/40 rounded-lg p-3 cursor-pointer transition">
-                <Upload size={20} className="text-marca-600 mb-1" />
+                <Upload size={24} className="text-marca-600 mb-1" />
                 <span className="text-xs font-medium text-slate-700 text-center truncate max-w-full px-2">
                   {arquivoSelecionado
                     ? arquivoSelecionado.name
@@ -331,7 +331,7 @@ export function VisualizadorIdoc({
               disabled={salvando}
               className="w-full flex items-center justify-center gap-2 bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-sm font-medium transition disabled:opacity-50"
             >
-              <Plus size={18} />
+              <Plus size={22} />
               {salvando ? 'Enviando arquivo...' : 'Adicionar ao Prontuário'}
             </button>
           </form>
@@ -354,7 +354,7 @@ export function VisualizadorIdoc({
                 onClick={abrirPortalComNome}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-marca-600 hover:bg-marca-700 text-white rounded-lg text-xs font-semibold transition shadow-sm"
               >
-                Buscar &quot;{pacienteNome.split(' ').at(0)}&quot; no iDoc <ExternalLink size={13} />
+                Buscar &quot;{pacienteNome.split(' ').at(0)}&quot; no iDoc <ExternalLink size={16} />
               </button>
             </div>
           </div>
@@ -386,7 +386,7 @@ export function VisualizadorIdoc({
                             title="Abrir PDF"
                             className="shrink-0 w-20 h-14 rounded bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-200"
                           >
-                            <FileText size={24} />
+                            <FileText size={28} />
                           </LinkPrivado>
                         ) : (
                           <button
@@ -436,7 +436,7 @@ export function VisualizadorIdoc({
                           onClick={() => setExameAberto(exame)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
                         >
-                          <Eye size={14} />
+                          <Eye size={18} />
                           Negatoscópio
                         </button>
                       )}
@@ -448,7 +448,7 @@ export function VisualizadorIdoc({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition"
                         >
-                          <FileText size={14} />
+                          <FileText size={18} />
                           Abrir PDF
                         </LinkPrivado>
                       )}
@@ -459,7 +459,7 @@ export function VisualizadorIdoc({
                           onClick={() => abrirIdoc(exame.url_idoc ?? URL_IDOC)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-marca-50 hover:bg-marca-100 text-marca-800 rounded-lg text-xs font-semibold transition cursor-pointer"
                         >
-                          <ExternalLink size={14} />
+                          <ExternalLink size={18} />
                           Abrir iDoc
                         </button>
                       )}
@@ -470,7 +470,7 @@ export function VisualizadorIdoc({
                         title="Excluir exame"
                         className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg cursor-pointer"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={20} />
                       </button>
                     </div>
                   </div>

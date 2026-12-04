@@ -37,7 +37,7 @@ export function ModalFotoAmpliada({
             onClick={onFechar}
             className="text-slate-400 hover:text-slate-600 p-1 rounded"
           >
-            <X size={18} />
+            <X size={22} />
           </button>
         </div>
 
@@ -56,7 +56,7 @@ export function ModalFotoAmpliada({
             onClick={onRemover}
             className="px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 rounded flex items-center gap-1.5"
           >
-            <Trash2 size={14} />
+            <Trash2 size={18} />
             Remover foto
           </button>
 
@@ -66,7 +66,7 @@ export function ModalFotoAmpliada({
               onClick={onCamera}
               className="px-3 py-1.5 font-medium text-marca-700 hover:bg-marca-50 rounded flex items-center gap-1.5"
             >
-              <Camera size={14} />
+              <Camera size={18} />
               Câmera
             </button>
             <button
@@ -74,7 +74,7 @@ export function ModalFotoAmpliada({
               onClick={onGaleria}
               className="px-3 py-1.5 font-medium text-marca-600 hover:bg-marca-50 rounded flex items-center gap-1.5"
             >
-              <ImageIcon size={14} />
+              <ImageIcon size={18} />
               Galeria
             </button>
             <button

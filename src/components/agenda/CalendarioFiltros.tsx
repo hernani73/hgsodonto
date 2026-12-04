@@ -82,7 +82,7 @@ export function CalendarioFiltros({
       } lg:flex w-full lg:w-64 bg-slate-50/60 border-b lg:border-b-0 lg:border-r border-slate-200 p-3.5 flex-col gap-5 shrink-0`}
     >
       <div className="hidden lg:flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+        <span className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">
           Calendário
         </span>
         <button
@@ -90,7 +90,7 @@ export function CalendarioFiltros({
           onClick={onAgendar}
           className="inline-flex items-center gap-1 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-md shadow-xs transition"
         >
-          <Plus size={14} /> Agendar
+          <Plus size={18} /> Agendar
         </button>
       </div>
 
@@ -106,7 +106,7 @@ export function CalendarioFiltros({
             className="p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 rounded-md"
             title="Mês anterior"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={18} />
           </button>
           <span className="text-xs font-semibold">
             {MESES_PT[mesCalendario.getMonth()]} {mesCalendario.getFullYear()}
@@ -121,17 +121,17 @@ export function CalendarioFiltros({
             className="p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 rounded-md"
             title="Próximo mês"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={18} />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1">
+        <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-slate-400 mb-1">
           {DIAS_SEMANA_CURTO.map((d, i) => (
             <span key={i}>{d}</span>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-0.5 text-center text-[11px]">
+        <div className="grid grid-cols-7 gap-0.5 text-center text-[13px]">
           {diasDoMes.map(({ data, pertenceMesAtual }, idx) => {
             const iso = formatarDataISO(data);
             const selecionado = iso === dataISO;
@@ -159,7 +159,7 @@ export function CalendarioFiltros({
         </div>
       </div>
       <div className="space-y-2">
-        <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Profissionais</div>
+        <div className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Profissionais</div>
         <div className="space-y-1.5">
           {prestadores.map((prest) => {
             const marcado = prestadoresSelecionados.includes(prest.nome);
@@ -185,7 +185,7 @@ export function CalendarioFiltros({
             );
           })}
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-marca-700 pt-0.5">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-marca-700 pt-0.5">
           <button
             type="button"
             onClick={() => setPrestadoresSelecionados(prestadores.map((p) => p.nome))}
@@ -205,7 +205,7 @@ export function CalendarioFiltros({
       </div>
 
       <div className="space-y-2 border-t border-slate-200 pt-3">
-        <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Unidades</div>
+        <div className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Unidades</div>
         <div className="space-y-1.5">
           {UNIDADES_INICIAIS.map((unidade) => {
             const marcada = unidadesSelecionadas.includes(unidade);
@@ -225,7 +225,7 @@ export function CalendarioFiltros({
             );
           })}
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-marca-700 pt-0.5">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-marca-700 pt-0.5">
           <button
             type="button"
             onClick={() => setUnidadesSelecionadas(UNIDADES_INICIAIS)}

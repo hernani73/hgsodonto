@@ -147,13 +147,13 @@ export default function EstoquePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Package size={20} className="text-marca-600" /> Estoque
+            <Package size={24} className="text-marca-600" /> Estoque
           </h1>
           <p className="text-xs text-slate-500">Materiais da clínica, entradas, saídas e alerta de estoque mínimo.</p>
         </div>
         <button type="button" onClick={() => setFormItem({ ...ITEM_VAZIO })}
           className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
-          <Plus size={15} /> Novo material
+          <Plus size={19} /> Novo material
         </button>
       </div>
 
@@ -166,24 +166,24 @@ export default function EstoquePage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-[11px] font-bold uppercase text-slate-400">Materiais ativos</div>
+          <div className="text-[13px] font-bold uppercase text-slate-400">Materiais ativos</div>
           <div className="text-xl font-extrabold text-slate-800">{itens.filter((i) => i.ativo).length}</div>
         </div>
         <button type="button" onClick={() => setSoAbaixo((v) => !v)}
           className={`text-left bg-white border rounded-xl p-4 ${abaixoDoMinimo.length ? 'border-amber-300' : 'border-slate-200'} ${soAbaixo ? 'ring-2 ring-amber-400' : ''}`}>
-          <div className="text-[11px] font-bold uppercase text-amber-600">Abaixo do mínimo</div>
+          <div className="text-[13px] font-bold uppercase text-amber-600">Abaixo do mínimo</div>
           <div className="text-xl font-extrabold text-amber-700">{abaixoDoMinimo.length}</div>
-          <div className="text-[11px] text-slate-500">{soAbaixo ? 'Mostrando só estes (clique para ver todos)' : 'Clique para filtrar'}</div>
+          <div className="text-[13px] text-slate-500">{soAbaixo ? 'Mostrando só estes (clique para ver todos)' : 'Clique para filtrar'}</div>
         </button>
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-[11px] font-bold uppercase text-slate-400">Valor em estoque (custo)</div>
+          <div className="text-[13px] font-bold uppercase text-slate-400">Valor em estoque (custo)</div>
           <div className="text-xl font-extrabold text-slate-800">{moeda(valorEmEstoque)}</div>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+          <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
           <input className={`${inputCls} pl-9`} placeholder="Buscar material, categoria ou fornecedor..." value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <label className="inline-flex items-center gap-2 text-xs text-slate-600">
@@ -193,7 +193,7 @@ export default function EstoquePage() {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[10px]">
+          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wide text-[12px]">
             <tr>
               <th className="text-left px-4 py-2.5">Material</th>
               <th className="text-left px-4 py-2.5">Fornecedor</th>
@@ -227,18 +227,18 @@ export default function EstoquePage() {
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">{i.fornecedor || '—'}</td>
                     <td className={`px-4 py-2.5 text-right font-extrabold ${baixo ? 'text-amber-700' : 'text-slate-800'}`}>
-                      {baixo && <AlertTriangle size={12} className="inline mr-1 -mt-0.5" />}
+                      {baixo && <AlertTriangle size={15} className="inline mr-1 -mt-0.5" />}
                       {fmtQtd(i.quantidade)} {i.unidade}
                     </td>
                     <td className="px-4 py-2.5 text-right text-slate-600">{fmtQtd(i.quantidade_minima)}</td>
                     <td className="px-4 py-2.5 text-right text-slate-600">{i.custo_unitario != null ? moeda(i.custo_unitario) : '—'}</td>
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                      <button type="button" title="Entrada" onClick={() => setMovimento({ item: i, tipo: 'ENTRADA' })} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"><ArrowDownCircle size={15} /></button>
-                      <button type="button" title="Saída / uso" onClick={() => setMovimento({ item: i, tipo: 'SAIDA' })} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><ArrowUpCircle size={15} /></button>
-                      <button type="button" title="Ajustar saldo (inventário)" onClick={() => setMovimento({ item: i, tipo: 'AJUSTE' })} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><SlidersHorizontal size={15} /></button>
-                      <button type="button" title="Histórico" onClick={() => setHistorico(i)} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><History size={15} /></button>
-                      <button type="button" title="Editar" onClick={() => setFormItem({ ...i })} className="p-1.5 text-slate-500 hover:text-marca-700 rounded"><Pencil size={14} /></button>
-                      <button type="button" title="Excluir" onClick={() => excluirItem(i)} className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={14} /></button>
+                      <button type="button" title="Entrada" onClick={() => setMovimento({ item: i, tipo: 'ENTRADA' })} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"><ArrowDownCircle size={19} /></button>
+                      <button type="button" title="Saída / uso" onClick={() => setMovimento({ item: i, tipo: 'SAIDA' })} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><ArrowUpCircle size={19} /></button>
+                      <button type="button" title="Ajustar saldo (inventário)" onClick={() => setMovimento({ item: i, tipo: 'AJUSTE' })} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><SlidersHorizontal size={19} /></button>
+                      <button type="button" title="Histórico" onClick={() => setHistorico(i)} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded"><History size={19} /></button>
+                      <button type="button" title="Editar" onClick={() => setFormItem({ ...i })} className="p-1.5 text-slate-500 hover:text-marca-700 rounded"><Pencil size={18} /></button>
+                      <button type="button" title="Excluir" onClick={() => excluirItem(i)} className="p-1.5 text-slate-400 hover:text-red-600 rounded"><Trash2 size={18} /></button>
                     </td>
                   </tr>
                 );
@@ -326,7 +326,7 @@ function Modal({ titulo, onFechar, children }: { titulo: string; onFechar: () =>
       <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-3.5 border-b">
           <h2 className="font-bold text-slate-800 text-sm">{titulo}</h2>
-          <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700"><X size={18} /></button>
+          <button type="button" onClick={onFechar} className="p-1 text-slate-400 hover:text-slate-700"><X size={22} /></button>
         </div>
         <div className="p-5">{children}</div>
       </div>

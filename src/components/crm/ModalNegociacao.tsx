@@ -306,7 +306,7 @@ export function ModalNegociacao({
             {id ? `Negociação — ${negociacao?.nome}` : 'Novo lead'}
           </span>
           <button type="button" onClick={fechar} className="p-1 hover:bg-white/15 rounded">
-            <X size={16} />
+            <X size={20} />
           </button>
         </div>
 
@@ -386,16 +386,16 @@ export function ModalNegociacao({
               {form.paciente_id ? (
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-slate-800">{form.paciente_nome || 'Paciente'}</span>
-                  <Link href={`/pacientes/${form.paciente_id}`} className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-marca-700 text-white px-2 py-0.5 rounded hover:bg-marca-800">
-                    Ficha <ExternalLink size={10} />
+                  <Link href={`/pacientes/${form.paciente_id}`} className="inline-flex items-center gap-0.5 text-[12px] font-bold bg-marca-700 text-white px-2 py-0.5 rounded hover:bg-marca-800">
+                    Ficha <ExternalLink size={13} />
                   </Link>
                   <button type="button" onClick={() => setForm((f) => ({ ...f, paciente_id: null, paciente_nome: '' }))} title="Desvincular" className="text-slate-500 hover:text-red-600">
-                    <Unlink size={13} />
+                    <Unlink size={16} />
                   </button>
                 </div>
               ) : (
                 <div className="relative">
-                  <Link2 size={13} className="absolute left-2 top-2 text-slate-400" />
+                  <Link2 size={16} className="absolute left-2 top-2 text-slate-400" />
                   <input value={buscaPaciente} onChange={(e) => setBuscaPaciente(e.target.value)} placeholder="Buscar paciente cadastrado para vincular..." className={`${campo} pl-7`} />
                   {buscaPaciente.trim().length >= 2 && sugestoes.length > 0 && (
                     <div className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded shadow-lg max-h-48 overflow-auto">
@@ -422,7 +422,7 @@ export function ModalNegociacao({
           <div className="border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/60 p-4 space-y-4">
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={abrirWhatsApp} disabled={!temWhatsApp} title={temWhatsApp ? 'Abrir conversa no WhatsApp' : 'Informe um telefone válido'} className="inline-flex items-center gap-1 font-bold bg-emerald-600 text-white px-2.5 py-1.5 rounded hover:bg-emerald-700 disabled:opacity-40">
-                <MessageCircle size={13} /> WhatsApp
+                <MessageCircle size={16} /> WhatsApp
               </button>
               {form.email.includes('@') && (
                 <a href={`mailto:${form.email}`} onClick={() => registrarAtividade('EMAIL', 'E-mail aberto para envio')} className="inline-flex items-center gap-1 font-bold bg-sky-600 text-white px-2.5 py-1.5 rounded hover:bg-sky-700">
@@ -434,7 +434,7 @@ export function ModalNegociacao({
             {id ? (
               <div className="bg-white border border-slate-200 rounded p-2.5 space-y-1.5">
                 <div className="font-bold text-slate-700 flex items-center gap-1">
-                  <CalendarPlus size={13} /> Agendar avaliação
+                  <CalendarPlus size={16} /> Agendar avaliação
                 </div>
                 <div className="flex gap-1.5">
                   <input type="date" value={dataAgendar} onChange={(e) => setDataAgendar(e.target.value)} className={campo} />
@@ -450,7 +450,7 @@ export function ModalNegociacao({
             {id && (
               <div>
                 <div className="font-bold text-slate-700 flex items-center gap-1 mb-1.5">
-                  <History size={13} /> Histórico de contatos
+                  <History size={16} /> Histórico de contatos
                 </div>
                 <div className="flex gap-1.5 mb-1.5">
                   <select value={novaAtividade.tipo} onChange={(e) => setNovaAtividade((a) => ({ ...a, tipo: e.target.value as TipoAtividade }))} className={`${campo} w-32`}>
@@ -464,12 +464,12 @@ export function ModalNegociacao({
                 <ul className="mt-2 space-y-1.5 max-h-72 overflow-auto">
                   {atividades.map((a) => (
                     <li key={a.id} className="bg-white border border-slate-200 rounded px-2 py-1.5">
-                      <div className="flex justify-between gap-2 text-[10px] text-slate-500">
+                      <div className="flex justify-between gap-2 text-[12px] text-slate-500">
                         <span className="font-bold uppercase text-marca-700">{ROTULO_ATIVIDADE[a.tipo] ?? a.tipo}</span>
                         <span>{momentoBR(a.em)}</span>
                       </div>
                       <div className="text-slate-800 whitespace-pre-wrap">{a.descricao}</div>
-                      {a.autor && <div className="text-[10px] text-slate-400">{a.autor}</div>}
+                      {a.autor && <div className="text-[12px] text-slate-400">{a.autor}</div>}
                     </li>
                   ))}
                   {atividades.length === 0 && <li className="text-slate-400">Nenhuma atividade ainda.</li>}
@@ -491,7 +491,7 @@ export function ModalNegociacao({
           <div className="flex gap-2">
             {id && (
               <button type="button" onClick={excluir} className="inline-flex items-center gap-1 px-3 py-2 font-bold text-red-600 hover:bg-red-50 rounded-lg">
-                <Trash2 size={13} /> Excluir
+                <Trash2 size={16} /> Excluir
               </button>
             )}
             <button type="button" onClick={fechar} className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 rounded-lg">

@@ -91,7 +91,7 @@ export default function LoginPage() {
               E-mail Profissional
             </label>
             <div className="relative">
-              <Mail size={18} className="absolute left-3 top-2.5 text-slate-400" />
+              <Mail size={22} className="absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="email"
                 required
@@ -108,7 +108,7 @@ export default function LoginPage() {
               Senha de Acesso
             </label>
             <div className="relative">
-              <Lock size={18} className="absolute left-3 top-2.5 text-slate-400" />
+              <Lock size={22} className="absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="password"
                 required
@@ -126,7 +126,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full flex items-center justify-center gap-2 bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50"
           >
-            <LogIn size={18} />
+            <LogIn size={22} />
             {loading ? 'Verificando...' : 'Entrar no Sistema'}
           </button>
 

@@ -62,7 +62,7 @@ export function AbaDadosCadastrais({
             onClick={() => onEditar(true)}
             className="inline-flex items-center justify-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white text-xs font-bold px-3.5 py-2 rounded transition"
           >
-            <Pencil size={13} /> Editar Dados Cadastrais
+            <Pencil size={16} /> Editar Dados Cadastrais
           </button>
         )}
       </div>
@@ -200,14 +200,14 @@ export function AbaDadosCadastrais({
               onClick={() => onEditar(false)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-slate-300 font-bold text-slate-600 hover:bg-slate-50"
             >
-              <X size={13} /> Cancelar
+              <X size={16} /> Cancelar
             </button>
             <button
               type="submit"
               disabled={salvando}
               className="inline-flex items-center gap-1.5 bg-marca-600 hover:bg-marca-700 text-white font-bold px-4 py-1.5 rounded transition disabled:opacity-50"
             >
-              <Save size={13} /> {salvando ? 'Salvando...' : 'Salvar Alterações'}
+              <Save size={16} /> {salvando ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
         </form>

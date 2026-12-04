@@ -171,12 +171,12 @@ function Cartao({
   const conteudo = (
     <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 h-full hover:border-slate-300 transition">
       <div className="min-w-0">
-        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{titulo}</div>
+        <div className="text-[13px] font-bold uppercase tracking-wide text-slate-400">{titulo}</div>
         <div className="text-xl font-extrabold text-slate-800 mt-0.5 truncate">{valor}</div>
-        {detalhe && <div className="text-[11px] text-slate-500 mt-0.5">{detalhe}</div>}
+        {detalhe && <div className="text-[13px] text-slate-500 mt-0.5">{detalhe}</div>}
       </div>
       <div className={`p-2.5 rounded-lg shrink-0 ${cor}`}>
-        <Icone size={20} />
+        <Icone size={24} />
       </div>
     </div>
   );
@@ -222,22 +222,22 @@ export default function PainelPage() {
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
           {pendentesHoje > 0 && (
             <Link href="/agenda" className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-lg">
-              <AlertTriangle size={14} /> {pendentesHoje} consulta(s) de hoje sem confirmação
+              <AlertTriangle size={18} /> {pendentesHoje} consulta(s) de hoje sem confirmação
             </Link>
           )}
           {dados.amanhaSemConfirmacao > 0 && (
             <Link href="/agenda" className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-lg">
-              <CalendarClock size={14} /> {dados.amanhaSemConfirmacao} de amanhã aguardando confirmação
+              <CalendarClock size={18} /> {dados.amanhaSemConfirmacao} de amanhã aguardando confirmação
             </Link>
           )}
           {dados.aPagarVencido > 0 && (
             <Link href="/financeiro" className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-300 text-rose-800 px-3 py-1.5 rounded-lg">
-              <AlertTriangle size={14} /> {moeda(dados.aPagarVencido)} em contas vencidas
+              <AlertTriangle size={18} /> {moeda(dados.aPagarVencido)} em contas vencidas
             </Link>
           )}
           {dados.estoqueBaixo.length > 0 && (
             <Link href="/estoque" className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-300 text-orange-800 px-3 py-1.5 rounded-lg">
-              <Package size={14} /> {dados.estoqueBaixo.length} material(is) abaixo do mínimo
+              <Package size={18} /> {dados.estoqueBaixo.length} material(is) abaixo do mínimo
             </Link>
           )}
         </div>
@@ -312,7 +312,7 @@ export default function PainelPage() {
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-bold text-slate-800">Receitas e despesas — últimos 6 meses</h2>
-            <div className="flex items-center gap-3 text-[11px] text-slate-500">
+            <div className="flex items-center gap-3 text-[13px] text-slate-500">
               <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" /> Receitas</span>
               <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-rose-400" /> Despesas</span>
             </div>
@@ -332,11 +332,11 @@ export default function PainelPage() {
                     title={`Despesas ${s.rotulo}: ${moeda(s.despesa)}`}
                   />
                 </div>
-                <span className="text-[10px] text-slate-500">{s.rotulo}</span>
+                <span className="text-[12px] text-slate-500">{s.rotulo}</span>
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-slate-400 mt-2">
+          <p className="text-[12px] text-slate-400 mt-2">
             Receitas = pagamentos de pacientes + receitas pagas do Financeiro. Despesas = despesas pagas.
           </p>
         </div>
@@ -385,7 +385,7 @@ export default function PainelPage() {
                 <span className="text-slate-500">{a.procedimento.replace('COMPROMISSO • ', '')}</span>
                 <span className="text-slate-500">{a.prestador}</span>
                 <span
-                  className={`font-bold px-1.5 py-0.5 rounded border text-[10px] ${
+                  className={`font-bold px-1.5 py-0.5 rounded border text-[12px] ${
                     a.status === 'CONFIRMADO'
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                       : a.status === 'DESMARCADO'
