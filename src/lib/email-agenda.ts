@@ -113,7 +113,7 @@ export async function enviarAgendaDoDia(supabase: SupabaseClient, dataISO: strin
   // seja executado mais de uma vez (a Vercel pode repetir a chamada).
   const { error: erroEnvio } = await enviarEmail(
     {
-      from: normalizarRemetente(process.env.AGENDA_EMAIL_REMETENTE, 'HGSOdonto <onboarding@resend.dev>'),
+      from: normalizarRemetente(process.env.AGENDA_EMAIL_REMETENTE, 'SorriGo <onboarding@resend.dev>'),
       to: email,
       subject: `Agenda de ${nome} | ${dataFormatada}`,
       html,

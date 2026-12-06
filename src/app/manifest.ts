@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'HGSOdonto - Gestão Odontológica',
-    short_name: 'HGSOdonto',
+    name: 'SorriGo - Gestão Odontológica',
+    short_name: 'SorriGo',
     description: 'Prontuário, fotos de pacientes e agenda odontológica',
     start_url: '/agenda',
     display: 'standalone',

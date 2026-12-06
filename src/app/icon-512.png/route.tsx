@@ -17,7 +17,7 @@ export async function GET() {
           borderRadius: 96,
         }}
       >
-        HGS
+        SG
       </div>
     ),
     { width: 512, height: 512 }

@@ -65,7 +65,7 @@ function iniciais(nome: string): string {
 
 function Marca({ recolhido }: { recolhido?: boolean }) {
   return (
-    <Link href="/agenda" className="flex items-center gap-2.5 min-w-0" title="HGSOdonto">
+    <Link href="/agenda" className="flex items-center gap-2.5 min-w-0" title="SorriGo">
       <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-marca-400 to-marca-700 flex items-center justify-center shrink-0 shadow-sm">
         <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M7.5 3.5c-2.2 0-4 1.8-4 4.3 0 2 .8 3.4 1.4 5 .7 1.9.8 7.7 2.9 7.7 1.7 0 1.6-4.5 2.3-5.8.4-.8 1.4-.8 1.8 0 .7 1.3.6 5.8 2.3 5.8 2.1 0 2.2-5.8 2.9-7.7.6-1.6 1.4-3 1.4-5 0-2.5-1.8-4.3-4-4.3-1.6 0-2.4.9-4.5.9S9.1 3.5 7.5 3.5Z" />
@@ -74,7 +74,7 @@ function Marca({ recolhido }: { recolhido?: boolean }) {
       {!recolhido && (
         <span className="leading-tight min-w-0">
           <span className="block text-[17px] font-bold tracking-tight text-white">
-            HGS<span className="text-marca-300 font-semibold">Odonto</span>
+            Sorri<span className="text-marca-300 font-semibold">Go</span>
           </span>
           <span className="block text-[12px] text-slate-400 truncate">Gestão odontológica</span>
         </span>
@@ -378,7 +378,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <div className="min-w-0 leading-tight">
               {grupo && <p className="hidden sm:block text-[12px] font-medium uppercase tracking-wider text-slate-400">{grupo}</p>}
-              <p className="text-base font-semibold text-slate-800 truncate">{tela?.rotulo ?? 'HGSOdonto'}</p>
+              <p className="text-base font-semibold text-slate-800 truncate">{tela?.rotulo ?? 'SorriGo'}</p>
             </div>
           </div>
 

@@ -174,7 +174,7 @@ tr.total td { font-weight: bold; background: #f8fafc; }
 .vazio { text-align: center; color: #94a3b8; padding: 8px; }
 footer { margin-top: 10px; color: #94a3b8; font-size: 8px; }
 </style></head><body>
-<header><div><h1>${esc(c.titulo)}</h1><p>${esc(c.periodo)}${c.filtros.length ? ' · ' + esc(c.filtros.join(' · ')) : ''}</p></div><div class="clinica">HGSOdonto</div></header>
+<header><div><h1>${esc(c.titulo)}</h1><p>${esc(c.periodo)}${c.filtros.length ? ' · ' + esc(c.filtros.join(' · ')) : ''}</p></div><div class="clinica">SorriGo</div></header>
 <div class="inds">${indicadores}</div>${avisos}${secoes}
 <footer>Gerado em ${esc(geradoEm())}</footer>
 </body></html>`;
