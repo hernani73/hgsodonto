@@ -12,7 +12,7 @@ e desenvolvedor, e usado todos os dias no próprio consultório. Este repositór
 **versão de demonstração**: o código é o mesmo do sistema em produção, rodando num
 banco separado com **dados 100% fictícios**.
 
-**▶ Demo: [hgsodontodemo.vercel.app](https://hgsodontodemo.vercel.app)** — o login de demonstração já vem preenchido.
+**▶ Demo: [sorrigodemo.vercel.app](https://sorrigodemo.vercel.app)** — o login de demonstração já vem preenchido.
 
 ## Demonstração
 

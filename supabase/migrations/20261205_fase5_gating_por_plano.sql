@@ -1,6 +1,6 @@
 -- SaaS multi-tenant — FASE 5: gating por plano (aditiva, reversível).
 -- O plano Essencial (R$89) não inclui Financeiro/Comissões/Estoque/CRM
--- (ver hernani.github.io/hgsodonto/index.html, seção #planos). Até aqui essas
+-- (ver hernanisouza.com.br/sorrigo/index.html, seção #planos). Até aqui essas
 -- telas só eram escondidas no menu (Fase 5 do app); esta migração faz o mesmo
 -- valer no banco, para que a restrição não dependa só do cliente confiar na UI.
 --
