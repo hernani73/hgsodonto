@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { clinicaAtualId } from '@/lib/clinica';
 import { comprimirImagem } from '@/lib/comprimirImagem';
 import { calcularIdade } from '@/lib/prontuario';
 import { HistoricoProcedimentos } from '@/components/prontuario/HistoricoProcedimentos';
@@ -23,6 +24,7 @@ import { VisualizadorIdoc } from '@/components/exames/VisualizadorIdoc';
 import { GeradorDocumentos } from '@/components/documentos/GeradorDocumentos';
 import { AbaAnamnese } from '@/components/prontuario/AbaAnamnese';
 import { AbaOrcamentos } from '@/components/orcamentos/AbaOrcamentos';
+import { AbaAutorizacoes } from '@/components/autorizacoes/AbaAutorizacoes';
 import { type Anamnese, alertasDaAnamnese, anamneseDesatualizada, moeda } from '@/lib/gestao';
 import { formatarCPF, formatarTelefone } from '@/lib/cpf';
 import {
@@ -36,13 +38,17 @@ import {
   Image as ImageIcon,
   Plus,
   ChevronLeft,
+  FileImage,
+  ScanLine,
 } from 'lucide-react';
 import { ImgPrivada } from '@/components/ArquivoPrivado';
+import { useRecorteFoto } from '@/components/RecorteFoto';
 
 const ABAS = [
   { id: 'odontograma', rotulo: 'Tratamento' },
   { id: 'anamnese', rotulo: 'Anamnese' },
   { id: 'orcamentos', rotulo: 'Orçamentos' },
+  { id: 'autorizacoes', rotulo: 'Autorizações' },
   { id: 'financeiro', rotulo: 'Financeiro' },
   { id: 'exames', rotulo: 'Exames (iDoc)' },
   { id: 'documentos', rotulo: 'Documentos' },
@@ -57,6 +63,12 @@ function ConteudoProntuario() {
 
   const inputCameraRef = useRef<HTMLInputElement | null>(null);
   const inputGaleriaRef = useRef<HTMLInputElement | null>(null);
+  // Atalho "Fotografar exame": a foto vai para o formulário da aba Exames.
+  const inputExameRef = useRef<HTMLInputElement | null>(null);
+  const [fotoExame, setFotoExame] = useState<File | null>(null);
+  // Atalho "Adquirir imagem": abre a janela dentro da aba Exames.
+  const [pedirAdquirir, setPedirAdquirir] = useState(false);
+  const { recortarAutomatico, modalRecorte } = useRecorteFoto();
   const menuFotoRef = useRef<HTMLDivElement | null>(null);
 
   const [paciente, setPaciente] = useState<Paciente | null>(null);
@@ -168,10 +180,12 @@ function ConteudoProntuario() {
     return () => document.removeEventListener('mousedown', handleClickFora);
   }, [menuFotoAberto]);
   async function handleAtualizarFotoDireto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.item(0);
-    if (!file || !paciente) return;
+    const original = e.target.files?.item(0);
+    e.target.value = '';
+    if (!original || !paciente) return;
 
     setMenuFotoAberto(false);
+    const { arquivo: file } = await recortarAutomatico(original, 'ROSTO');
     setEnviandoFoto(true);
 
     const fotoAnteriorUrl = paciente.foto_url;
@@ -183,7 +197,13 @@ function ConteudoProntuario() {
       arquivoParaEnviar = file;
     }
 
-    const nomeArquivo = `${paciente.id}_${Date.now()}.jpg`;
+    const clinicaId = await clinicaAtualId();
+    if (!clinicaId) {
+      alert('Clínica não encontrada. Recarregue a página.');
+      setEnviandoFoto(false);
+      return;
+    }
+    const nomeArquivo = `${clinicaId}/${paciente.id}_${Date.now()}.jpg`;
 
     const { error: uploadError } = await supabase.storage
       .from('fotos_pacientes')
@@ -195,7 +215,6 @@ function ConteudoProntuario() {
     if (uploadError) {
       alert('Erro ao enviar foto: ' + uploadError.message);
       setEnviandoFoto(false);
-      e.target.value = '';
       return;
     }
 
@@ -216,7 +235,6 @@ function ConteudoProntuario() {
     }
 
     setEnviandoFoto(false);
-    e.target.value = '';
     carregarDados();
   }
 
@@ -364,6 +382,7 @@ function ConteudoProntuario() {
 
   return (
     <div className="flex flex-col h-full bg-white text-slate-700">
+      {modalRecorte}
       <input
         ref={inputCameraRef}
         type="file"
@@ -379,17 +398,31 @@ function ConteudoProntuario() {
         onChange={handleAtualizarFotoDireto}
         className="hidden"
       />
+      <input
+        ref={inputExameRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const arquivo = e.target.files?.item(0);
+          e.target.value = '';
+          if (!arquivo) return;
+          setFotoExame(arquivo);
+          setAbaAtiva('exames');
+        }}
+        className="hidden"
+      />
 
       {/* BARRA SUPERIOR DO PACIENTE */}
-      <div className="border-b border-slate-200 bg-white px-4 pt-2.5 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5">
+      <div className="border-b border-slate-200 bg-white px-4 pt-2.5 baixa:pt-1 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 baixa:pb-1">
           <div className="flex items-center gap-3">
             <Link
               href="/pacientes"
               title="Voltar para pacientes"
               className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-marca-600"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-6 h-6 baixa:w-5 baixa:h-5" />
             </Link>
 
             <div ref={menuFotoRef} className="relative shrink-0">
@@ -397,7 +430,7 @@ function ConteudoProntuario() {
                 type="button"
                 onClick={() => setMenuFotoAberto((prev) => !prev)}
                 title="Opções da foto do paciente"
-                className="relative w-14 h-14 rounded-full bg-slate-100 border border-marca-600/40 flex items-center justify-center overflow-hidden cursor-pointer group"
+                className="relative w-14 h-14 baixa:w-10 baixa:h-10 rounded-full bg-slate-100 border border-marca-600/40 flex items-center justify-center overflow-hidden cursor-pointer group"
               >
                 {temFotoValida && paciente.foto_url ? (
                    
@@ -458,6 +491,32 @@ function ConteudoProntuario() {
                     Escolher da galeria
                   </button>
 
+                  <div className="my-1 border-t border-slate-100" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuFotoAberto(false);
+                      inputExameRef.current?.click();
+                    }}
+                    className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                  >
+                    <FileImage size={18} className="text-marca-600" />
+                    Fotografar exame
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuFotoAberto(false);
+                      setAbaAtiva('exames');
+                      setPedirAdquirir(true);
+                    }}
+                    className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+                  >
+                    <ScanLine size={18} className="text-marca-600" />
+                    Adquirir imagem
+                  </button>
+
                   {temFotoValida && (
                     <>
                       <div className="my-1 border-t border-slate-100" />
@@ -476,8 +535,8 @@ function ConteudoProntuario() {
             </div>
 
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-slate-800 leading-tight">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="text-xl baixa:text-base font-bold text-slate-800 leading-tight">
                   {paciente.nome}
                 </h1>
                 {enviandoFoto && (
@@ -485,8 +544,39 @@ function ConteudoProntuario() {
                     Atualizando foto...
                   </span>
                 )}
+                {/* ALERTAS DO PACIENTE: na mesma linha do nome */}
+                {(alertasClinicos.length > 0 || debito > 0.009 || anamnese === null ||
+                  (anamnese && anamneseDesatualizada(anamnese))) && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[13px] baixa:text-[12px] font-semibold">
+                    {alertasClinicos.map((a) => (
+                      <button key={a} type="button" onClick={() => setAbaAtiva('anamnese')}
+                        className="inline-flex items-center gap-1 bg-red-50 border border-red-200 text-red-700 px-2 py-0.5 rounded">
+                        <AlertTriangle size={15} /> {a}
+                      </button>
+                    ))}
+                    {anamnese === null && (
+                      <button type="button" onClick={() => setAbaAtiva('anamnese')}
+                        className="bg-amber-50 border border-amber-300 text-amber-800 px-2 py-0.5 rounded">
+                        Anamnese pendente
+                      </button>
+                    )}
+                    {anamnese && anamneseDesatualizada(anamnese) && (
+                      <button type="button" onClick={() => setAbaAtiva('anamnese')}
+                        className="bg-amber-50 border border-amber-300 text-amber-800 px-2 py-0.5 rounded">
+                        Anamnese desatualizada
+                      </button>
+                    )}
+                    {debito > 0.009 && (
+                      <button type="button" onClick={() => setAbaAtiva('financeiro')}
+                        title="Procedimentos realizados ainda não pagos"
+                        className="bg-orange-50 border border-orange-300 text-orange-800 px-2 py-0.5 rounded">
+                        Débito em aberto: {moeda(debito)}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              <p className="text-[15px] text-slate-500 mt-0.5">
+              <p className="text-[15px] baixa:text-[13px] baixa:leading-tight text-slate-500 mt-0.5 baixa:mt-0">
                 {paciente.cpf ? `CPF ${formatarCPF(paciente.cpf)}` : 'Sem CPF'}
                 {idadeTexto ? ` | ${idadeTexto}` : ''}
                 {paciente.telefone ? ` | ${formatarTelefone(paciente.telefone)}` : ''}
@@ -500,9 +590,9 @@ function ConteudoProntuario() {
                 setAbaAtiva('odontograma');
               }}
               title="Novo procedimento"
-              className="ml-3 w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-sm transition"
+              className="ml-3 w-11 h-11 baixa:w-8 baixa:h-8 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xs transition"
             >
-              <Plus className="w-7 h-7" strokeWidth={2.6} />
+              <Plus className="w-7 h-7 baixa:w-5 baixa:h-5" strokeWidth={2.6} />
             </button>
           </div>
 
@@ -519,62 +609,30 @@ function ConteudoProntuario() {
                 type="button"
                 onClick={() => setAbaAtiva('financeiro')}
                 title="Financeiro do paciente"
-                className="w-11 h-11 rounded-lg bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition"
+                className="w-11 h-11 baixa:w-8 baixa:h-8 rounded-lg bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition"
               >
-                <DollarSign className="w-7 h-7" />
+                <DollarSign className="w-7 h-7 baixa:w-5 baixa:h-5" />
               </button>
               <button
                 type="button"
                 onClick={() => setAbaAtiva('documentos')}
                 title="Receitas e Atestados"
-                className="p-2 rounded-lg hover:bg-slate-100 text-slate-500"
+                className="p-1.5 rounded hover:bg-slate-100 text-slate-500"
               >
-                <Printer className="w-7 h-7" />
+                <Printer className="w-7 h-7 baixa:w-5 baixa:h-5" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* ALERTAS DO PACIENTE */}
-        {(alertasClinicos.length > 0 || debito > 0.009 || anamnese === null ||
-          (anamnese && anamneseDesatualizada(anamnese))) && (
-          <div className="flex flex-wrap items-center gap-1.5 pb-2 text-[13px] font-semibold">
-            {alertasClinicos.map((a) => (
-              <button key={a} type="button" onClick={() => setAbaAtiva('anamnese')}
-                className="inline-flex items-center gap-1 bg-red-50 border border-red-200 text-red-700 px-2 py-0.5 rounded">
-                <AlertTriangle size={15} /> {a}
-              </button>
-            ))}
-            {anamnese === null && (
-              <button type="button" onClick={() => setAbaAtiva('anamnese')}
-                className="bg-amber-50 border border-amber-300 text-amber-800 px-2 py-0.5 rounded">
-                Anamnese pendente
-              </button>
-            )}
-            {anamnese && anamneseDesatualizada(anamnese) && (
-              <button type="button" onClick={() => setAbaAtiva('anamnese')}
-                className="bg-amber-50 border border-amber-300 text-amber-800 px-2 py-0.5 rounded">
-                Anamnese desatualizada
-              </button>
-            )}
-            {debito > 0.009 && (
-              <button type="button" onClick={() => setAbaAtiva('financeiro')}
-                title="Procedimentos realizados ainda não pagos"
-                className="bg-orange-50 border border-orange-300 text-orange-800 px-2 py-0.5 rounded">
-                Débito em aberto: {moeda(debito)}
-              </button>
-            )}
-          </div>
-        )}
-
         {/* ABAS HORIZONTAIS */}
-        <div className="flex items-center gap-7 overflow-x-auto text-base">
+        <div className="flex items-center gap-7 overflow-x-auto text-base baixa:text-sm">
           {ABAS.map((aba) => (
             <button
               key={aba.id}
               type="button"
               onClick={() => setAbaAtiva(aba.id)}
-              className={`pb-2.5 font-semibold border-b-2 transition whitespace-nowrap ${
+              className={`pb-2 baixa:pb-1 font-semibold border-b-2 transition whitespace-nowrap ${
                 abaAtiva === aba.id
                   ? 'border-marca-600 text-marca-600'
                   : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -594,10 +652,11 @@ function ConteudoProntuario() {
         {abaAtiva === 'odontograma' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 lg:h-full">
             {/* COLUNA ESQUERDA: ODONTOGRAMA FIXO + ÁREA INFERIOR ROLÁVEL */}
-            <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 lg:h-full lg:overflow-hidden flex flex-col bg-white">
+            <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 baixa:py-1 lg:h-full lg:overflow-hidden flex flex-col bg-white">
               <OdontogramaSVG
                 pacienteId={paciente.id}
                 dataNascimento={paciente.data_nascimento}
+                denticaoOverrides={paciente.denticao_overrides}
                 registros={registrosOdonto}
                 onAtualizar={carregarDados}
                 denteFocado={denteFocado}
@@ -637,6 +696,12 @@ function ConteudoProntuario() {
           </div>
         )}
 
+        {abaAtiva === 'autorizacoes' && (
+          <div className="p-4 max-w-5xl mx-auto">
+            <AbaAutorizacoes paciente={paciente} />
+          </div>
+        )}
+
         {abaAtiva === 'financeiro' && (
           <div className="p-4 max-w-6xl mx-auto">
             <FinanceiroPaciente
@@ -654,6 +719,10 @@ function ConteudoProntuario() {
               pacienteNome={paciente.nome}
               exames={examesIdoc}
               onAtualizar={carregarDados}
+              fotoRecebida={fotoExame}
+              onFotoRecebidaUsada={() => setFotoExame(null)}
+              abrirAdquirir={pedirAdquirir}
+              onAdquirirAberto={() => setPedirAdquirir(false)}
             />
           </div>
         )}

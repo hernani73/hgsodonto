@@ -11,21 +11,35 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKETS = ["fotos_pacientes", "exames"];
 
-// Apaga do Storage tudo que pertence ao paciente:
-// arquivos soltos com o id no nome (ex.: <id>_1794925787633.jpg) e uma pasta <id>/.
-async function apagarArquivos(supabase: SupabaseClient, bucket: string, id: string) {
+// Apaga do Storage tudo que pertence ao paciente, no caminho antigo (mono-clínica:
+// <id>_ts.jpg na raiz ou pasta <id>/) e no novo (<clinica_id>/<id>_ts.jpg e
+// <clinica_id>/<id>/arquivo). Roda com service_role, então ignora a RLS de storage.
+async function apagarArquivos(
+  supabase: SupabaseClient,
+  bucket: string,
+  id: string,
+  clinicaId: string | null
+) {
   const caminhos: string[] = [];
 
-  const { data: soltos } = await supabase.storage
-    .from(bucket)
-    .list("", { search: id, limit: 1000 });
-  for (const f of soltos ?? []) {
-    if (f.id && f.name.includes(id)) caminhos.push(f.name);
+  // Arquivos soltos: na raiz (legado) e dentro da pasta da clínica (novo).
+  const prefixos = clinicaId ? ["", clinicaId] : [""];
+  for (const prefixo of prefixos) {
+    const { data: soltos } = await supabase.storage
+      .from(bucket)
+      .list(prefixo, { search: id, limit: 1000 });
+    for (const f of soltos ?? []) {
+      if (f.id && f.name.includes(id)) caminhos.push(prefixo ? `${prefixo}/${f.name}` : f.name);
+    }
   }
 
-  const { data: pasta } = await supabase.storage.from(bucket).list(id, { limit: 1000 });
-  for (const f of pasta ?? []) {
-    if (f.id) caminhos.push(`${id}/${f.name}`);
+  // Pasta do paciente: <id>/ (legado) e <clinica_id>/<id>/ (novo).
+  const pastas = clinicaId ? [id, `${clinicaId}/${id}`] : [id];
+  for (const pasta of pastas) {
+    const { data: itens } = await supabase.storage.from(bucket).list(pasta, { limit: 1000 });
+    for (const f of itens ?? []) {
+      if (f.id) caminhos.push(`${pasta}/${f.name}`);
+    }
   }
 
   if (caminhos.length === 0) return true;
@@ -72,7 +86,7 @@ export async function DELETE(
   // 2) O paciente existe?
   const { data: paciente, error: erroBusca } = await supabase
     .from("pacientes")
-    .select("id, cpf, origem")
+    .select("id, cpf, origem, clinica_id")
     .eq("id", id)
     .maybeSingle();
   if (erroBusca) {
@@ -81,6 +95,16 @@ export async function DELETE(
   }
   if (!paciente) {
     return NextResponse.json({ error: "paciente não encontrado" }, { status: 404 });
+  }
+
+  // Isolamento multi-tenant: o usuário precisa ser da MESMA clínica do paciente
+  // (as rotas de servidor usam service_role e passam por cima da RLS).
+  const { data: daClinica } = await supabase.rpc("is_membro", {
+    _user_id: sessao.user.id,
+    _clinica_id: paciente.clinica_id,
+  });
+  if (!daClinica) {
+    return NextResponse.json({ error: "paciente de outra clínica" }, { status: 403 });
   }
 
   // 3) Se veio do site, registra a exclusão para o webhook não recriar o paciente.
@@ -104,8 +128,9 @@ export async function DELETE(
 
   // 5) Apaga os arquivos (fotos, exames). Se falhar, o banco já está limpo.
   let arquivosOk = true;
+  const clinicaId = (paciente.clinica_id as string | null) ?? null;
   for (const bucket of BUCKETS) {
-    if (!(await apagarArquivos(supabase, bucket, id))) arquivosOk = false;
+    if (!(await apagarArquivos(supabase, bucket, id, clinicaId))) arquivosOk = false;
   }
 
   return NextResponse.json({ ok: true, arquivosRemovidos: arquivosOk });

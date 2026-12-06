@@ -14,6 +14,7 @@ import {
   CalendarPlus,
   type LucideIcon,
 } from 'lucide-react';
+import { planoLibera, type Plano, type Recurso } from '@/lib/planos';
 
 export interface ItemMenu {
   href: string;
@@ -22,6 +23,8 @@ export interface ItemMenu {
   icone: LucideIcon;
   /** Palavras extras para a busca global encontrar a tela. */
   sinonimos?: string;
+  /** Recurso pago que esta tela exige (ver src/lib/planos.ts); ausente = todo plano acessa. */
+  recurso?: Recurso;
 }
 
 export interface GrupoMenu {
@@ -41,7 +44,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
   {
     titulo: 'Comercial',
     itens: [
-      { href: '/crm', rotulo: 'CRM de vendas', descricao: 'Funil de leads e negociações', icone: Target, sinonimos: 'leads funil vendas negociacao' },
+      { href: '/crm', rotulo: 'CRM de vendas', descricao: 'Funil de leads e negociações', icone: Target, sinonimos: 'leads funil vendas negociacao', recurso: 'crm' },
       { href: '/tabela-precos', rotulo: 'Tabela de preços', descricao: 'Procedimentos e valores', icone: Tag, sinonimos: 'precos procedimentos valores' },
     ],
   },
@@ -49,10 +52,10 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     titulo: 'Gestão',
     itens: [
       { href: '/painel', rotulo: 'Painel', descricao: 'Indicadores da clínica', icone: LayoutDashboard, sinonimos: 'dashboard indicadores resumo' },
-      { href: '/financeiro', rotulo: 'Financeiro', descricao: 'Receitas, despesas e recebimentos', icone: Wallet, sinonimos: 'caixa contas pagamentos' },
-      { href: '/comissoes', rotulo: 'Comissões', descricao: 'Repasse aos profissionais', icone: Percent, sinonimos: 'repasse dentistas' },
-      { href: '/estoque', rotulo: 'Estoque', descricao: 'Materiais e insumos', icone: Package, sinonimos: 'materiais produtos' },
-      { href: '/relatorios', rotulo: 'Relatórios', descricao: 'Exportar em Excel e PDF', icone: FileBarChart, sinonimos: 'excel pdf exportar' },
+      { href: '/financeiro', rotulo: 'Financeiro', descricao: 'Receitas, despesas e recebimentos', icone: Wallet, sinonimos: 'caixa contas pagamentos', recurso: 'financeiro' },
+      { href: '/comissoes', rotulo: 'Comissões', descricao: 'Repasse aos profissionais', icone: Percent, sinonimos: 'repasse dentistas', recurso: 'comissoes' },
+      { href: '/estoque', rotulo: 'Estoque', descricao: 'Materiais e insumos', icone: Package, sinonimos: 'materiais produtos', recurso: 'estoque' },
+      { href: '/relatorios', rotulo: 'Relatórios', descricao: 'Exportar em Excel e PDF', icone: FileBarChart, sinonimos: 'excel pdf exportar', recurso: 'relatorios' },
     ],
   },
   {
@@ -65,19 +68,40 @@ export const GRUPOS_MENU: GrupoMenu[] = [
 
 export const ITENS_MENU: ItemMenu[] = GRUPOS_MENU.flatMap((g) => g.itens);
 
+function itemLiberado(item: ItemMenu, plano: Plano | null): boolean {
+  return !item.recurso || planoLibera(plano, item.recurso);
+}
+
+/** Menu lateral filtrado pelo plano da clínica — esconde grupos que ficam sem itens. */
+export function gruposMenuParaPlano(plano: Plano | null): GrupoMenu[] {
+  return GRUPOS_MENU.map((g) => ({ ...g, itens: g.itens.filter((i) => itemLiberado(i, plano)) })).filter(
+    (g) => g.itens.length > 0
+  );
+}
+
+/** Mesma filtragem para a busca global e para a barra inferior do mobile. */
+export function itensMenuParaPlano(plano: Plano | null): ItemMenu[] {
+  return ITENS_MENU.filter((i) => itemLiberado(i, plano));
+}
+
 export interface AcaoRapida {
   href: string;
   rotulo: string;
   icone: LucideIcon;
   atalho: string;
+  recurso?: Recurso;
 }
 
 /** Atalhos do botão "Novo" e da busca global (as telas abrem o cadastro com ?novo=1). */
 export const ACOES_RAPIDAS: AcaoRapida[] = [
   { href: '/agenda?novo=1', rotulo: 'Novo agendamento', icone: CalendarPlus, atalho: 'A' },
   { href: '/pacientes?novo=1', rotulo: 'Novo paciente', icone: UserPlus, atalho: 'P' },
-  { href: '/crm?novo=1', rotulo: 'Novo lead no CRM', icone: Target, atalho: 'L' },
+  { href: '/crm?novo=1', rotulo: 'Novo lead no CRM', icone: Target, atalho: 'L', recurso: 'crm' },
 ];
+
+export function acoesRapidasParaPlano(plano: Plano | null): AcaoRapida[] {
+  return ACOES_RAPIDAS.filter((a) => !a.recurso || planoLibera(plano, a.recurso));
+}
 
 export function itemAtivo(pathname: string | null, href: string): boolean {
   if (!pathname) return false;

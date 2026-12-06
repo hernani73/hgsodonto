@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clinicaExibida } from '@/lib/clinica-servidor';
 import { supabaseServidor } from '@/lib/supabase-servidor';
 import { TOKEN_UUID } from '@/lib/publico';
 
@@ -9,10 +10,11 @@ export const dynamic = 'force-dynamic';
 // O token é aleatório e só dá acesso a este agendamento. Devolvemos o mínimo:
 // primeiro nome, data, hora, profissional e unidade.
 
-const CAMPOS = 'id, data, hora_inicio, paciente_nome, prestador, unidade, status';
+const CAMPOS = 'id, clinica_id, data, hora_inicio, paciente_nome, prestador, unidade, status';
 
 interface LinhaAgendamento {
   id: string;
+  clinica_id: string;
   data: string;
   hora_inicio: string;
   paciente_nome: string;
@@ -55,7 +57,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const { token } = await params;
   const r = await buscar(token);
   if ('erro' in r) return r.erro;
-  return NextResponse.json(resumo(r.ag), { headers: { 'Cache-Control': 'no-store' } });
+  const { nome } = await clinicaExibida(r.supabase, r.ag.clinica_id);
+  return NextResponse.json({ ...resumo(r.ag), clinica: nome }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -93,5 +96,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ erro: 'não foi possível registrar' }, { status: 500 });
   }
 
-  return NextResponse.json(resumo(data as LinhaAgendamento));
+  const { nome } = await clinicaExibida(supabase, ag.clinica_id);
+  return NextResponse.json({ ...resumo(data as LinhaAgendamento), clinica: nome });
 }

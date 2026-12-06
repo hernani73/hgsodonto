@@ -33,6 +33,8 @@ import { ModalNegociacao } from '@/components/crm/ModalNegociacao';
 import { ModalEtapas } from '@/components/crm/ModalEtapas';
 import { ModalImportarLeads } from '@/components/crm/ModalImportarLeads';
 import { AcaoPorParametro } from '@/components/layout/AcaoPorParametro';
+import { RecursoBloqueado } from '@/components/layout/RecursoBloqueado';
+import { planoAtual, planoLibera, type Plano } from '@/lib/planos';
 
 /** Negociações fechadas há mais que isso saem do quadro (a menos que se peça para ver). */
 const DIAS_FECHADOS_VISIVEIS = 30;
@@ -124,6 +126,10 @@ export default function CrmPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const { profissionais } = useProfissionais();
+  const [plano, setPlano] = useState<Plano | null>(null);
+  useEffect(() => {
+    planoAtual().then(setPlano);
+  }, []);
 
   const [busca, setBusca] = useState('');
   const [filtroResponsavel, setFiltroResponsavel] = useState('');
@@ -265,6 +271,10 @@ export default function CrmPage() {
   function fecharModal() {
     setAberta(undefined);
     setEtapaNovoLead(undefined);
+  }
+
+  if (plano && !planoLibera(plano, 'crm')) {
+    return <RecursoBloqueado titulo="CRM de vendas" />;
   }
 
   return (

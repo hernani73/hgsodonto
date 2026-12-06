@@ -165,6 +165,12 @@ const DESENHOS: Record<TipoIconeProcedimento, ReactNode> = {
       <rect x={42} y={17} width={3} height={14} rx={1} fill={METAL} />
     </g>
   ),
+  maisusados: (
+    <>
+      <path d="M24 3.5L29.9 16.1L43.6 17.8L33.5 27.3L36.2 40.9L24 34.2L11.8 40.9L14.5 27.3L4.4 17.8L18.1 16.1Z" fill="#fbbf24" stroke="#b45309" strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M17.5 17.5L24 8.5" stroke="#fef3c7" strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
   geral: <Dente />,
 };
 

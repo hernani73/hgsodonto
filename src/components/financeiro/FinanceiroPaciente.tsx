@@ -14,6 +14,7 @@ import {
   Wallet,
   Calendar,
 } from 'lucide-react';
+import { BoletosPaciente } from './BoletosPaciente';
 
 interface Pagamento {
   id: string;
@@ -380,6 +381,14 @@ export function FinanceiroPaciente({
           )}
         </div>
       </div>
+
+      <BoletosPaciente
+        pacienteId={pacienteId}
+        aoPagar={() => {
+          carregarPagamentos();
+          onPagamentosAlterados?.();
+        }}
+      />
     </div>
   );
 }

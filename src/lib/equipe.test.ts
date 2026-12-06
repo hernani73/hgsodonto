@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ehEquipe, usuarioDaEquipe } from './equipe';
 
-// Cliente falso do Supabase: só o que usuarioDaEquipe usa (auth.getUser e rpc is_staff).
+// Cliente falso do Supabase: só o que usuarioDaEquipe usa (auth.getUser e rpc tem_acesso).
 function clienteFalso({
   usuario = { id: 'u1', email: 'recepcao@clinica.com.br' } as { id: string; email: string } | null,
   ehStaff = true,
@@ -43,7 +43,7 @@ describe('usuarioDaEquipe (proteção das rotas /api)', () => {
       erro: 'acesso restrito à equipe',
       status: 403,
     });
-    expect(rpc).toHaveBeenCalledWith('is_staff', { _user_id: 'u1' });
+    expect(rpc).toHaveBeenCalledWith('tem_acesso', { _user_id: 'u1' });
   });
 
   it('libera membro da equipe e devolve o usuário', async () => {

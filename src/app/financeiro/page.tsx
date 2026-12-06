@@ -16,8 +16,14 @@ import {
   Save,
   Filter,
 } from 'lucide-react';
+import { RecursoBloqueado } from '@/components/layout/RecursoBloqueado';
+import { planoAtual, planoLibera, type Plano } from '@/lib/planos';
 
 export default function FinanceiroPage() {
+  const [plano, setPlano] = useState<Plano | null>(null);
+  useEffect(() => {
+    planoAtual().then(setPlano);
+  }, []);
   const hojeIso = formatarDataISO(new Date());
   const [lancamentos, setLancamentos] = useState<FinanceiroLancamento[]>([]);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
@@ -155,6 +161,10 @@ export default function FinanceiroPage() {
     if (filtroTipo === 'TODOS') return true;
     return l.tipo === filtroTipo;
   });
+
+  if (plano && !planoLibera(plano, 'financeiro')) {
+    return <RecursoBloqueado titulo="Financeiro" />;
+  }
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-6">

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type Agendamento,
+  conflitoDeHorario,
+  duracaoAteLinha,
   formatarDataISO,
   formatarTelefoneWhatsApp,
   horaParaMinutos,
@@ -7,6 +10,7 @@ import {
   mensagemLembrete,
   minutosParaHora,
   ocupaHorario,
+  ultimaLinhaDaGrade,
 } from './agenda';
 
 const consulta = {
@@ -87,5 +91,58 @@ describe('formatarTelefoneWhatsApp', () => {
   it('devolve vazio sem número', () => {
     expect(formatarTelefoneWhatsApp('')).toBe('');
     expect(formatarTelefoneWhatsApp('---')).toBe('');
+  });
+});
+
+describe('redimensionar arrastando a borda', () => {
+  it('termina no fim da linha onde a borda foi solta', () => {
+    expect(duracaoAteLinha('08:00:00', '08:00')).toBe(30);
+    expect(duracaoAteLinha('08:00:00', '09:30')).toBe(120);
+    expect(duracaoAteLinha('14:30', '15:00')).toBe(60);
+  });
+
+  it('não deixa terminar antes do fim da primeira linha', () => {
+    expect(duracaoAteLinha('10:00', '08:00')).toBe(30);
+    expect(duracaoAteLinha('10:15', '09:30')).toBe(15);
+    expect(duracaoAteLinha('10:15', '11:00')).toBe(75);
+  });
+
+  const base = {
+    id: 'a',
+    data: '2026-12-03',
+    hora_inicio: '09:00:00',
+    prestador: 'Dr. Hernani',
+  };
+  const outro = (o: Partial<Agendamento>) =>
+    ({ ...base, id: 'b', duracao_minutos: 30, status: 'AGENDADO', ...o }) as Agendamento;
+
+  it('acha a consulta seguinte do mesmo prestador que ficaria sobreposta', () => {
+    const seguinte = outro({ hora_inicio: '10:00:00' });
+    expect(conflitoDeHorario(base, 60, [seguinte])).toBeUndefined();
+    expect(conflitoDeHorario(base, 90, [seguinte])).toBe(seguinte);
+  });
+
+  it('ignora o próprio agendamento, outro prestador, outro dia e desmarcados', () => {
+    const lista = [
+      outro({ id: 'a', hora_inicio: '09:30' }),
+      outro({ prestador: 'Dra. Ana', hora_inicio: '09:30' }),
+      outro({ data: '2026-12-04', hora_inicio: '09:30' }),
+      outro({ status: 'DESMARCADO', hora_inicio: '09:30' }),
+    ];
+    expect(conflitoDeHorario(base, 120, lista)).toBeUndefined();
+  });
+});
+
+describe('ultimaLinhaDaGrade', () => {
+  it('é a linha que contém o último minuto do agendamento', () => {
+    expect(ultimaLinhaDaGrade({ hora_inicio: '08:00', duracao_minutos: 30 })).toBe('08:00');
+    expect(ultimaLinhaDaGrade({ hora_inicio: '08:00', duracao_minutos: 60 })).toBe('08:30');
+    expect(ultimaLinhaDaGrade({ hora_inicio: '08:00', duracao_minutos: 20 })).toBe('08:00');
+    expect(ultimaLinhaDaGrade({ hora_inicio: '09:30', duracao_minutos: 45 })).toBe('10:00');
+  });
+
+  it('fica dentro da grade', () => {
+    expect(ultimaLinhaDaGrade({ hora_inicio: '18:00', duracao_minutos: 240 })).toBe('19:00');
+    expect(ultimaLinhaDaGrade({ hora_inicio: '07:00', duracao_minutos: 30 })).toBe('08:00');
   });
 });

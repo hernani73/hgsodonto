@@ -8,6 +8,7 @@ import {
   lerProcedimentoParaEdicao,
   montarProcedimentoEditado,
   rotuloRegiaoRegistro,
+  agruparBocaToda,
 } from './prontuario';
 
 const registro = (procedimento: string, criado_em?: string) =>
@@ -53,7 +54,22 @@ describe('calcularIdade', () => {
   });
 });
 
+describe('agruparBocaToda', () => {
+  it('junta só os repetidos de boca toda', () => {
+    const prof = registro('Profilaxia', '2020-01-14T12:00:00-03:00');
+    const resina = registro('Restauração', '2020-01-14T12:00:00-03:00');
+    const linhas = agruparBocaToda([prof, prof, resina, resina]);
+    expect(linhas.map((l) => l.quantidade)).toEqual([2, 1, 1]);
+  });
+});
+
 describe('rotuloRegiaoRegistro', () => {
+  it('trata profilaxia e flúor tópico como boca toda', () => {
+    expect(rotuloRegiaoRegistro('Profilaxia (Limpeza)')).toBe('Boca toda');
+    expect(rotuloRegiaoRegistro('Aplicação Tópica de Flúor')).toBe('Boca toda');
+    expect(rotuloRegiaoRegistro('Dessensibilização por Dente com Flúor')).toBeNull();
+  });
+
   it('reconhece arcadas e regiões importadas do Easy Dental', () => {
     expect(rotuloRegiaoRegistro('Prótese [Arcada Inferior]')).toBe('Arcada inferior');
     expect(rotuloRegiaoRegistro('Raspagem [Região 16-14]')).toBe('Região 16-14');

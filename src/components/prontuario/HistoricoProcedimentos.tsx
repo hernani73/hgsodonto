@@ -2,10 +2,12 @@
 
 import { CheckSquare, DollarSign, FileText, Lock, Pencil, Plus, Square, Trash2 } from 'lucide-react';
 import type { OdontogramaRegistro } from '@/types/database';
-import { extrairDadosProcedimento, formatarMoeda, rotuloRegiaoRegistro } from '@/lib/prontuario';
+import { agruparBocaToda, ehBocaToda, extrairDadosProcedimento, formatarMoeda, rotuloRegiaoRegistro } from '@/lib/prontuario';
 import { resumoEndodontia, resumoImplante, tipoDetalhe } from '@/lib/detalhesClinicos';
 import { useCallback, useState } from 'react';
 import { IconeProcedimento } from '@/components/prontuario/IconeProcedimento';
+import { useCatalogoProcedimentos } from '@/lib/useCatalogoProcedimentos';
+import { especialidadeDoProcedimento, tipoDaEspecialidade, tipoIconeProcedimento } from '@/lib/iconesProcedimento';
 import {
   MenuAcoesProcedimento,
   posicaoDoClique,
@@ -131,6 +133,12 @@ export function HistoricoProcedimentos({
 }: HistoricoProcedimentosProps) {
   const [menu, setMenu] = useState<MenuProcedimentoAberto | null>(null);
   const fecharMenu = useCallback(() => setMenu(null), []);
+  const { catalogo } = useCatalogoProcedimentos();
+  // Ícone da CATEGORIA do procedimento (Dentística, Cirurgia...); sem categoria no catálogo, deduz pelo nome.
+  const iconeDaCategoria = (nome: string) => {
+    const esp = especialidadeDoProcedimento(nome, catalogo);
+    return esp ? tipoDaEspecialidade(esp) : tipoIconeProcedimento(nome);
+  };
 
   const registrosTabelaDireita = registros
     .filter((r) => !r.procedimento?.toLowerCase().includes('dente ausente / removido'))
@@ -141,29 +149,31 @@ export function HistoricoProcedimentos({
   const comStatus = (status: string) =>
     registrosTabelaDireita.filter((item) => String(item.status || '').toUpperCase() === status);
 
+  const linhas = agruparBocaToda(registrosTabelaDireita);
+
   const totalProcedimentos = registrosTabelaDireita.length;
   const valorTotal = somar(registrosTabelaDireita);
   const valorFinalizado = somar(comStatus('REALIZADO'));
   const valorARealizar = somar(comStatus('PLANEJADO'));
 
   return (
-    <div className="lg:col-span-5 flex flex-col justify-between bg-white min-h-[420px] lg:h-full lg:overflow-hidden">
+    <div className="lg:col-span-5 flex flex-col justify-between bg-white min-h-[420px] baixa:min-h-0 lg:h-full lg:overflow-hidden">
       <div className="flex flex-col flex-1 lg:overflow-hidden">
-        <div className="flex items-center gap-3 px-3 py-2.5 border-b border-slate-200 bg-white text-slate-600 shrink-0">
-          <span className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-            <Plus className="w-6 h-6" strokeWidth={2.6} />
+        <div className="flex items-center gap-2.5 px-3 py-2 baixa:py-1 border-b border-slate-200 bg-white text-slate-600 shrink-0">
+          <span className="w-9 h-9 baixa:w-7 baixa:h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+            <Plus className="w-6 h-6 baixa:w-5 baixa:h-5" strokeWidth={2.6} />
           </span>
-          <span className="w-px h-7 bg-slate-300" />
+          <span className="w-px h-7 baixa:h-5 bg-slate-300" />
           <button
             type="button"
             onClick={onAbrirFinanceiro}
             title="Ver financeiro"
             className="p-1 hover:text-marca-600"
           >
-            <DollarSign className="w-7 h-7" />
+            <DollarSign className="w-7 h-7 baixa:w-5 baixa:h-5" />
           </button>
           <span className="p-1 text-slate-500">
-            <Lock className="w-7 h-7" />
+            <Lock className="w-7 h-7 baixa:w-5 baixa:h-5" />
           </span>
 
           {denteFocado && (
@@ -184,11 +194,11 @@ export function HistoricoProcedimentos({
           <table className="w-full text-left border-collapse text-[15px] text-slate-700">
             <thead className="sticky top-0 z-10 bg-[#f4f6f8]">
               <tr className="border-b border-slate-300 text-[14px] font-normal text-slate-700">
-                <th className="py-2 px-3 w-10 font-normal" />
-                <th className="py-2 px-2 font-normal">Procedimento</th>
-                <th className="py-2 px-2 w-20 font-normal border-l border-slate-300">Região</th>
-                <th className="py-2 px-3 w-24 font-normal text-right border-l border-slate-300">Pac</th>
-                <th className="py-2 px-2 w-[132px] font-normal text-center border-l border-slate-300">Ações</th>
+                <th className="py-2 baixa:py-1 px-3 w-10 font-normal" />
+                <th className="py-2 baixa:py-1 px-2 font-normal">Procedimento</th>
+                <th className="py-2 baixa:py-1 px-2 w-20 font-normal border-l border-slate-300">Região</th>
+                <th className="py-2 baixa:py-1 px-3 w-24 font-normal text-right border-l border-slate-300">Pac</th>
+                <th className="py-2 baixa:py-1 px-2 w-[132px] font-normal text-center border-l border-slate-300">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -199,7 +209,7 @@ export function HistoricoProcedimentos({
                   </td>
                 </tr>
               ) : (
-                registrosTabelaDireita.map((reg, index) => {
+                linhas.map(({ reg, quantidade }, index) => {
                   const nomeProc = extrairDadosProcedimento(reg).titulo;
                   const statusStr = String(reg.status || '').toUpperCase();
                   const concluido = statusStr === 'REALIZADO';
@@ -209,35 +219,45 @@ export function HistoricoProcedimentos({
                     <tr
                       key={reg.id}
                       onClick={(e) => {
-                        onSelecionarDente(reg.numero_dente);
+                        if (!ehBocaToda(reg.procedimento || '')) onSelecionarDente(reg.numero_dente);
                         setMenu(posicaoDoClique(e, reg));
                       }}
                       title="Clique para ver as opções do procedimento"
                       className={`cursor-pointer border-b border-slate-200 transition-colors ${
-                        denteFocado === reg.numero_dente ? 'bg-slate-100' : 'hover:bg-slate-50'
+                        denteFocado === reg.numero_dente && !ehBocaToda(reg.procedimento || '') ? 'bg-slate-100' : 'hover:bg-slate-50'
                       }`}
                     >
-                      <td className="py-2.5 px-3 text-slate-700 align-middle">
+                      <td className="py-2.5 baixa:py-1 px-3 text-slate-700 align-middle">
                         {String(index + 1).padStart(2, '0')}
                       </td>
-                      <td className="py-3 px-2 align-middle">
+                      <td className="py-3 baixa:py-1 px-2 align-middle">
                         <div className="flex items-center gap-3">
-                          <IconeProcedimento nome={reg.procedimento} tamanho={44} />
+                          <IconeProcedimento tipo={iconeDaCategoria(reg.procedimento)} tamanho={40} />
                           <div className="min-w-0">
-                            <div className="text-[15px] text-slate-800 leading-snug">{nomeProc}</div>
+                            <div className="text-[15px] text-slate-800 leading-snug">
+                              {nomeProc}
+                              {quantidade > 1 && (
+                                <span
+                                  className="ml-1.5 text-[13px] text-slate-500"
+                                  title={`${quantidade} registros iguais; editar ou excluir altera um deles`}
+                                >
+                                  ({quantidade}x)
+                                </span>
+                              )}
+                            </div>
                             <LinhaStatus reg={reg} />
                             <ResumoDetalhes reg={reg} />
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-2 align-middle whitespace-nowrap">
+                      <td className="py-2.5 baixa:py-1 px-2 align-middle whitespace-nowrap">
                         {regiaoDoRegistro(reg)}
                       </td>
-                      <td className="py-2.5 px-3 text-right align-middle whitespace-nowrap">
+                      <td className="py-2.5 baixa:py-1 px-3 text-right align-middle whitespace-nowrap">
                         {observado ? '—' : formatarMoeda(Number(reg.valor || 0))}
                       </td>
                       <td
-                        className="py-2.5 px-2 text-center align-middle whitespace-nowrap"
+                        className="py-2.5 baixa:py-1 px-2 text-center align-middle whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center gap-2">
@@ -291,7 +311,7 @@ export function HistoricoProcedimentos({
       />
 
       {/* RODAPÉ FIXO DE TOTALIZADORES */}
-      <div className="border-t border-slate-300 bg-[#f4f6f8] px-3 py-1.5 text-[14px] text-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="border-t border-slate-300 bg-[#f4f6f8] px-3 py-1.5 baixa:py-0.5 text-[14px] baixa:text-[12px] text-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           Procedimentos: {totalProcedimentos} | Valor total: R$ {formatarMoeda(valorTotal)} |
           Finalizado: R$ {formatarMoeda(valorFinalizado)} | A realizar: R${' '}

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { BellRing, ExternalLink, Mail, MessageCircle, Star, Trash2, User } from 'lucide-react';
 import {
   type Agendamento,
@@ -15,9 +16,12 @@ interface CartaoAgendamentoProps {
   item: Agendamento;
   onWhatsApp: (item: Agendamento) => void;
   onEmail: (item: Agendamento) => void;
-  onPedirAvaliacao: (item: Agendamento) => void;
+  /** Ausente quando a clínica não configurou o link de avaliação no Google. */
+  onPedirAvaliacao?: (item: Agendamento) => void;
   onAlterarStatus: (item: Agendamento, status: StatusAgendamento) => void;
   onExcluir: (item: Agendamento) => void;
+  /** Alça para arrastar a borda de baixo (quando o agendamento termina nesta linha). */
+  alca?: ReactNode;
 }
 
 function formatarMomento(iso: string): string {
@@ -66,6 +70,7 @@ export function CartaoAgendamento({
   onPedirAvaliacao,
   onAlterarStatus,
   onExcluir,
+  alca,
 }: CartaoAgendamentoProps) {
   const ehCompromisso = item.procedimento.startsWith('COMPROMISSO');
   const desmarcado = item.status === 'DESMARCADO';
@@ -80,7 +85,7 @@ export function CartaoAgendamento({
     <div
       onClick={(e) => e.stopPropagation()}
       style={{ backgroundColor: desmarcado ? '#f1f5f9' : item.cor || '#fef08a' }}
-      className={`rounded-lg px-3 py-2 border flex items-center justify-between gap-2 shadow-2xs ${
+      className={`relative group/alca rounded-lg px-3 py-2 border flex items-center justify-between gap-2 shadow-2xs ${
         ehCompromisso
           ? 'border-l-4 border-l-slate-700 border-black/15'
           : desmarcado
@@ -138,7 +143,7 @@ export function CartaoAgendamento({
               <Mail size={13} /> E-mail
             </button>
           )}
-          {!ehCompromisso && item.status === 'ATENDIDO' && temTelefone && (
+          {!ehCompromisso && item.status === 'ATENDIDO' && temTelefone && onPedirAvaliacao && (
             <button
               type="button"
               onClick={() => onPedirAvaliacao(item)}
@@ -182,6 +187,7 @@ export function CartaoAgendamento({
           <Trash2 size={19} />
         </button>
       </div>
+      {alca}
     </div>
   );
 }
