@@ -8,12 +8,12 @@ import { FaixaDemo } from '../components/layout/FaixaDemo';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'HGSOdonto - Gestão Odontológica',
+  title: 'SorriGo - Gestão Odontológica',
   description: 'Sistema de gestão clínica e odontograma digital',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'HGSOdonto',
+    title: 'SorriGo',
   },
 };
 
