@@ -8,7 +8,16 @@ cd "$(dirname "$0")"
 M=../migrations
 # Uma migration cita tabelas que só existem no banco real (importadas do Easy Dental):
 # na demo, esse REVOKE é retirado.
-conteudo() { sed '/^REVOKE ALL ON public\.fluxo_caixa/,/;/d' "$1"; }
+# Também apaga cada regra/gatilho antes de criar, para rodar sobre uma base que já
+# tenha parte das migrations.
+conteudo() {
+  sed '/^REVOKE ALL ON public\.fluxo_caixa/,/;/d' "$1" | perl -0pe '
+    s/^([ 	]*)(CREATE POLICY ("[^"]+")\s+ON\s+([\w.]+))/$1DROP POLICY IF EXISTS $3 ON $4;
+$1$2/mg;
+    s/^([ 	]*)(CREATE TRIGGER (\w+)\s+(?:BEFORE|AFTER)[^;]*?\sON\s+([\w.]+))/$1DROP TRIGGER IF EXISTS $3 ON $4;
+$1$2/mg;
+  '
+}
 {
   echo "-- GERADO por supabase/demo/montar-sql.sh — não edite à mão."
   echo "-- Rode SÓ em um projeto novo do Supabase criado para a demonstração."
