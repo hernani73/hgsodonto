@@ -126,9 +126,11 @@ GRANT ALL ON public.clinicas TO service_role;
 GRANT ALL ON public.clinica_usuarios TO service_role;
 
 DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
+DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
 CREATE POLICY "Membro vê a própria clínica" ON public.clinicas
   FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), id));
 
+DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
 DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
 CREATE POLICY "Membro vê a equipe da clínica" ON public.clinica_usuarios
   FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
@@ -286,6 +288,7 @@ END $$;
 
 -- 2) financeiro_cancelamentos: "Equipe consulta" (somente SELECT) -------------
 DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
+DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
 CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
   FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
 
@@ -294,8 +297,10 @@ CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
 -- A equipe passa a ver/atualizar só as fichas da SUA clínica.
 DROP POLICY IF EXISTS "Equipe vê todas as fichas" ON public.profiles;
 DROP POLICY IF EXISTS "Equipe atualiza fichas" ON public.profiles;
+DROP POLICY IF EXISTS "Equipe vê as fichas da clínica" ON public.profiles;
 CREATE POLICY "Equipe vê as fichas da clínica" ON public.profiles
   FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
+DROP POLICY IF EXISTS "Equipe atualiza as fichas da clínica" ON public.profiles;
 CREATE POLICY "Equipe atualiza as fichas da clínica" ON public.profiles
   FOR UPDATE TO authenticated
   USING (public.is_membro(auth.uid(), clinica_id))
@@ -366,6 +371,7 @@ END $$;
 
 -- Novas policies: isola pelo prefixo de clínica; fallback só p/ arquivos legados da clínica #1.
 -- (SELECT/UPDATE/DELETE têm o fallback; INSERT exige o prefixo correto — novos uploads já vêm certos.)
+DROP POLICY IF EXISTS "Equipe lê arquivos da clínica" ON storage.objects;
 CREATE POLICY "Equipe lê arquivos da clínica" ON storage.objects
   FOR SELECT TO authenticated
   USING (
@@ -376,6 +382,7 @@ CREATE POLICY "Equipe lê arquivos da clínica" ON storage.objects
     )
   );
 
+DROP POLICY IF EXISTS "Equipe envia arquivos da clínica" ON storage.objects;
 CREATE POLICY "Equipe envia arquivos da clínica" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -383,6 +390,7 @@ CREATE POLICY "Equipe envia arquivos da clínica" ON storage.objects
     AND public.is_membro(auth.uid(), public.clinica_do_caminho(name))
   );
 
+DROP POLICY IF EXISTS "Equipe altera arquivos da clínica" ON storage.objects;
 CREATE POLICY "Equipe altera arquivos da clínica" ON storage.objects
   FOR UPDATE TO authenticated
   USING (
@@ -397,6 +405,7 @@ CREATE POLICY "Equipe altera arquivos da clínica" ON storage.objects
     AND public.is_membro(auth.uid(), public.clinica_do_caminho(name))
   );
 
+DROP POLICY IF EXISTS "Equipe apaga arquivos da clínica" ON storage.objects;
 CREATE POLICY "Equipe apaga arquivos da clínica" ON storage.objects
   FOR DELETE TO authenticated
   USING (
@@ -460,9 +469,11 @@ REVOKE EXECUTE ON FUNCTION public.e_membro(uuid, uuid) FROM anon, PUBLIC;
 -- As policies de clinicas/clinica_usuarios passam a usar e_membro (mostram a clínica
 -- mesmo suspensa). As de DADOS continuam em is_membro (status-aware) sem mudança.
 DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
+DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
 CREATE POLICY "Membro vê a própria clínica" ON public.clinicas
   FOR SELECT TO authenticated USING (public.e_membro(auth.uid(), id));
 
+DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
 DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
 CREATE POLICY "Membro vê a equipe da clínica" ON public.clinica_usuarios
   FOR SELECT TO authenticated USING (public.e_membro(auth.uid(), clinica_id));
@@ -571,6 +582,7 @@ BEGIN
 END $$;
 
 -- financeiro_cancelamentos é só leitura ("Equipe consulta" na Fase 2).
+DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
 DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
 CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
   FOR SELECT TO authenticated
@@ -682,11 +694,13 @@ CREATE INDEX IF NOT EXISTS autorizacoes_convenio_clinica_status
   ON public.autorizacoes_convenio (clinica_id, status);
 
 DROP TRIGGER IF EXISTS autorizacoes_convenio_clinica ON public.autorizacoes_convenio;
+DROP TRIGGER IF EXISTS autorizacoes_convenio_clinica ON public.autorizacoes_convenio;
 CREATE TRIGGER autorizacoes_convenio_clinica
   BEFORE INSERT ON public.autorizacoes_convenio
   FOR EACH ROW EXECUTE FUNCTION public.preencher_clinica_id();
 
 ALTER TABLE public.autorizacoes_convenio ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Somente equipe" ON public.autorizacoes_convenio;
 DROP POLICY IF EXISTS "Somente equipe" ON public.autorizacoes_convenio;
 CREATE POLICY "Somente equipe" ON public.autorizacoes_convenio FOR ALL TO authenticated
   USING (public.is_membro(auth.uid(), clinica_id))
@@ -711,6 +725,7 @@ UPDATE public.autorizacoes_convenio a
 ALTER TABLE public.autorizacoes_convenio ALTER COLUMN clinica_id SET NOT NULL;
 CREATE INDEX IF NOT EXISTS autorizacoes_convenio_clinica_idx
   ON public.autorizacoes_convenio (clinica_id);
+DROP TRIGGER IF EXISTS set_clinica_id ON public.autorizacoes_convenio;
 DROP TRIGGER IF EXISTS set_clinica_id ON public.autorizacoes_convenio;
 CREATE TRIGGER set_clinica_id BEFORE INSERT ON public.autorizacoes_convenio
   FOR EACH ROW EXECUTE FUNCTION public.preencher_clinica_id();
@@ -771,6 +786,7 @@ CREATE INDEX IF NOT EXISTS paciente_boletos_paciente_idx ON public.paciente_bole
 CREATE INDEX IF NOT EXISTS paciente_boletos_agendados_idx ON public.paciente_boletos (vencimento) WHERE status = 'agendado';
 
 ALTER TABLE public.paciente_boletos ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Equipe consulta" ON public.paciente_boletos;
 DROP POLICY IF EXISTS "Equipe consulta" ON public.paciente_boletos;
 CREATE POLICY "Equipe consulta" ON public.paciente_boletos
   FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
