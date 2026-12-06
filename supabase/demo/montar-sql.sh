@@ -45,6 +45,7 @@ $1$2/mg;
            $M/20261209_boletos.sql \
            $M/20261210_boletos_segunda_via.sql \
            $M/20261211_boletos_email.sql \
+           $M/20261212_guarda_prontuario.sql \
            80_permissoes.sql \
            85_clinica_demo.sql \
            90_dados_demo.sql; do

@@ -4,7 +4,7 @@ import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { Pencil, Save, X } from 'lucide-react';
 import type { Paciente } from '@/types/database';
 import { FotoPacienteMobile } from '@/components/pacientes/FotoPacienteMobile';
-import ExcluirPacienteButton from '@/components/pacientes/ExcluirPacienteButton';
+import ArquivarPacienteButton from '@/components/pacientes/ArquivarPacienteButton';
 import { formatarCPF, formatarTelefone } from '@/lib/cpf';
 import { useConvenios } from '@/lib/gestao';
 
@@ -29,9 +29,11 @@ interface AbaDadosCadastraisProps {
   onEditar: (editando: boolean) => void;
   onSalvar: (e: FormEvent) => void;
   onFotoAtualizada: (novaUrl: string) => void;
+  /** Chamado depois de arquivar ou reativar o paciente. */
+  onArquivamentoAlterado: () => void;
 }
 
-/** Aba "Dados Cadastrais" do prontuário: ficha, edição e exclusão do paciente. */
+/** Aba "Dados Cadastrais" do prontuário: ficha, edição e arquivamento do paciente. */
 export function AbaDadosCadastrais({
   paciente,
   formDados,
@@ -41,6 +43,7 @@ export function AbaDadosCadastrais({
   onEditar,
   onSalvar,
   onFotoAtualizada,
+  onArquivamentoAlterado,
 }: AbaDadosCadastraisProps) {
   const { convenios } = useConvenios();
   const convenioAtual = convenios.find((c) => c.id === paciente.convenio_id);
@@ -262,16 +265,27 @@ export function AbaDadosCadastrais({
         </div>
       )}
 
-      {/* ZONA DE PERIGO: EXCLUSÃO DO PACIENTE */}
+      {/* ARQUIVAMENTO DO PACIENTE (o prontuário nunca é apagado) */}
       {!editando && (
-        <div className="border-t border-red-100 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-bold text-red-700">Zona de perigo</h3>
+            <h3 className="text-xs font-bold text-slate-700">
+              {paciente.arquivado_em ? 'Paciente arquivado' : 'Arquivar paciente'}
+            </h3>
             <p className="text-xs text-slate-500">
-              Apaga o paciente e todos os dados ligados a ele. Não pode ser desfeito.
+              {paciente.arquivado_em
+                ? `Arquivado em ${new Date(paciente.arquivado_em).toLocaleDateString('pt-BR')}${
+                    paciente.motivo_arquivamento ? ` (${paciente.motivo_arquivamento})` : ''
+                  }. O prontuário continua guardado.`
+                : 'Tira o paciente das listas e da agenda. O prontuário fica guardado e pode ser reativado.'}
             </p>
           </div>
-          <ExcluirPacienteButton pacienteId={paciente.id} pacienteNome={paciente.nome} />
+          <ArquivarPacienteButton
+            pacienteId={paciente.id}
+            pacienteNome={paciente.nome}
+            arquivado={Boolean(paciente.arquivado_em)}
+            onAlterado={onArquivamentoAlterado}
+          />
         </div>
       )}
     </div>

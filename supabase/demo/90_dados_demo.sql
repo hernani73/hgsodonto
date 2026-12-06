@@ -53,7 +53,10 @@ DECLARE
   etapa uuid[];
   item_id uuid;
 BEGIN
-  -- Limpa tudo (ordem respeita as chaves estrangeiras).
+  -- Limpa tudo (ordem respeita as chaves estrangeiras). Na demonstração a guarda
+  -- do prontuário é liberada só dentro desta transação (ver 20261212_guarda_prontuario.sql).
+  PERFORM set_config('sorrigo.permitir_exclusao', 'on', true);
+  DELETE FROM prontuario_historico; DELETE FROM backups_desenvolvedor;
   DELETE FROM crm_atividades; DELETE FROM crm_negociacoes;
   DELETE FROM comissoes_pagamentos; DELETE FROM financeiro_cancelamentos;
   DELETE FROM estoque_movimentos; DELETE FROM estoque_itens;

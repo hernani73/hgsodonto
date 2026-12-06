@@ -13,6 +13,7 @@ interface PacienteBusca {
   nome: string;
   cpf?: string | null;
   telefone?: string | null;
+  arquivado_em?: string | null;
 }
 
 interface Opcao {
@@ -50,7 +51,7 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
     const timer = setTimeout(async () => {
       setBuscando(true);
       const digitos = t.replace(/\D/g, '');
-      let consulta = supabase.from('pacientes').select('id, nome, cpf, telefone').order('nome').limit(7);
+      let consulta = supabase.from('pacientes').select('id, nome, cpf, telefone, arquivado_em').order('nome').limit(7);
       consulta = digitos.length >= 4 && digitos.length === t.replace(/[\s.\-()/]/g, '').length
         ? consulta.or(`cpf.ilike.%${digitos}%,telefone.ilike.%${digitos}%`)
         : consulta.ilike('nome', `%${t}%`);
@@ -72,7 +73,11 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
           chave: 'p' + p.id,
           secao: 'Pacientes',
           rotulo: p.nome,
-          detalhe: [p.cpf ? `CPF ${formatarCPF(p.cpf)}` : '', p.telefone ? formatarTelefone(p.telefone) : '']
+          detalhe: [
+            p.arquivado_em ? 'Arquivado' : '',
+            p.cpf ? `CPF ${formatarCPF(p.cpf)}` : '',
+            p.telefone ? formatarTelefone(p.telefone) : '',
+          ]
             .filter(Boolean)
             .join(' • '),
           icone: User,

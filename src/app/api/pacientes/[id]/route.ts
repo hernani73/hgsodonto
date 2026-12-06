@@ -1,7 +1,10 @@
 // Caminho no projeto: src/app/api/pacientes/[id]/route.ts
+//
+// Arquiva ou reativa o paciente. Não existe mais exclusão: o Código de Ética
+// Odontológica obriga a guardar o prontuário, e a Lei 13.787/2018 fixa a guarda
+// mínima em 20 anos a partir do último registro. Arquivado, o paciente some das
+// listas e da agenda, mas prontuário, exames e fotos continuam guardados.
 import { NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createHash } from "crypto";
 import { usuarioDaEquipe } from "@/lib/equipe";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
@@ -9,49 +12,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BUCKETS = ["fotos_pacientes", "exames"];
+const MOTIVO_MAX = 500; // o banco também corta em 500
 
-// Apaga do Storage tudo que pertence ao paciente, no caminho antigo (mono-clínica:
-// <id>_ts.jpg na raiz ou pasta <id>/) e no novo (<clinica_id>/<id>_ts.jpg e
-// <clinica_id>/<id>/arquivo). Roda com service_role, então ignora a RLS de storage.
-async function apagarArquivos(
-  supabase: SupabaseClient,
-  bucket: string,
-  id: string,
-  clinicaId: string | null
-) {
-  const caminhos: string[] = [];
-
-  // Arquivos soltos: na raiz (legado) e dentro da pasta da clínica (novo).
-  const prefixos = clinicaId ? ["", clinicaId] : [""];
-  for (const prefixo of prefixos) {
-    const { data: soltos } = await supabase.storage
-      .from(bucket)
-      .list(prefixo, { search: id, limit: 1000 });
-    for (const f of soltos ?? []) {
-      if (f.id && f.name.includes(id)) caminhos.push(prefixo ? `${prefixo}/${f.name}` : f.name);
-    }
-  }
-
-  // Pasta do paciente: <id>/ (legado) e <clinica_id>/<id>/ (novo).
-  const pastas = clinicaId ? [id, `${clinicaId}/${id}`] : [id];
-  for (const pasta of pastas) {
-    const { data: itens } = await supabase.storage.from(bucket).list(pasta, { limit: 1000 });
-    for (const f of itens ?? []) {
-      if (f.id) caminhos.push(`${pasta}/${f.name}`);
-    }
-  }
-
-  if (caminhos.length === 0) return true;
-  const { error } = await supabase.storage.from(bucket).remove(caminhos);
-  if (error) {
-    console.error(`excluir-paciente: erro ao apagar arquivos de ${bucket}`, error);
-    return false;
-  }
-  return true;
-}
-
-export async function DELETE(
+export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -60,9 +23,21 @@ export async function DELETE(
     return NextResponse.json({ error: "id inválido" }, { status: 400 });
   }
 
+  const corpo = (await req.json().catch(() => null)) as
+    | { arquivar?: unknown; motivo?: unknown }
+    | null;
+  if (!corpo || typeof corpo.arquivar !== "boolean") {
+    return NextResponse.json({ error: "informe arquivar: true ou false" }, { status: 400 });
+  }
+  const arquivar = corpo.arquivar;
+  const motivo =
+    typeof corpo.motivo === "string" && corpo.motivo.trim()
+      ? corpo.motivo.trim().slice(0, MOTIVO_MAX)
+      : null;
+
   const supabase = supabaseServidor();
   if (!supabase) {
-    console.error("excluir-paciente: variáveis do Supabase não configuradas");
+    console.error("arquivar-paciente: variáveis do Supabase não configuradas");
     return NextResponse.json({ error: "servidor mal configurado" }, { status: 500 });
   }
 
@@ -73,24 +48,24 @@ export async function DELETE(
   }
   const sessao = acesso;
 
-  // Opcional: restringe a exclusão a e-mails específicos.
+  // Opcional: restringe o arquivamento a e-mails específicos.
   // Na Vercel, crie ADMIN_EMAILS=email1@x.com,email2@x.com
   const admins = (process.env.ADMIN_EMAILS ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
   if (admins.length > 0 && !admins.includes((sessao.user.email ?? "").toLowerCase())) {
-    return NextResponse.json({ error: "sem permissão para excluir" }, { status: 403 });
+    return NextResponse.json({ error: "sem permissão para arquivar" }, { status: 403 });
   }
 
   // 2) O paciente existe?
   const { data: paciente, error: erroBusca } = await supabase
     .from("pacientes")
-    .select("id, cpf, origem, clinica_id")
+    .select("id, clinica_id")
     .eq("id", id)
     .maybeSingle();
   if (erroBusca) {
-    console.error("excluir-paciente: erro na busca", erroBusca);
+    console.error("arquivar-paciente: erro na busca", erroBusca);
     return NextResponse.json({ error: "erro ao buscar paciente" }, { status: 500 });
   }
   if (!paciente) {
@@ -107,31 +82,18 @@ export async function DELETE(
     return NextResponse.json({ error: "paciente de outra clínica" }, { status: 403 });
   }
 
-  // 3) Se veio do site, registra a exclusão para o webhook não recriar o paciente.
-  let cpfHash: string | null = null;
-  if (paciente.origem === "site" && paciente.cpf) {
-    cpfHash = createHash("sha256").update(String(paciente.cpf).replace(/\D/g, "")).digest("hex");
-    const { error } = await supabase.from("pacientes_excluidos").upsert({ cpf_hash: cpfHash });
-    if (error) {
-      console.error("excluir-paciente: erro ao registrar exclusão", error);
-      return NextResponse.json({ error: "erro ao registrar exclusão" }, { status: 500 });
-    }
+  // 3) Arquiva ou reativa. A função do banco informa ao histórico quem fez.
+  const { error: erroUpdate } = await supabase.rpc("arquivar_paciente", {
+    p_id: id,
+    p_arquivar: arquivar,
+    p_motivo: motivo,
+    p_usuario_id: sessao.user.id,
+    p_usuario_email: sessao.user.email ?? null,
+  });
+  if (erroUpdate) {
+    console.error("arquivar-paciente: erro ao gravar", erroUpdate);
+    return NextResponse.json({ error: "erro ao arquivar paciente" }, { status: 500 });
   }
 
-  // 4) Apaga todos os dados no banco (uma transação só).
-  const { error: erroDelete } = await supabase.rpc("excluir_paciente", { p_id: id });
-  if (erroDelete) {
-    console.error("excluir-paciente: erro ao apagar", erroDelete);
-    if (cpfHash) await supabase.from("pacientes_excluidos").delete().eq("cpf_hash", cpfHash);
-    return NextResponse.json({ error: "erro ao excluir paciente" }, { status: 500 });
-  }
-
-  // 5) Apaga os arquivos (fotos, exames). Se falhar, o banco já está limpo.
-  let arquivosOk = true;
-  const clinicaId = (paciente.clinica_id as string | null) ?? null;
-  for (const bucket of BUCKETS) {
-    if (!(await apagarArquivos(supabase, bucket, id, clinicaId))) arquivosOk = false;
-  }
-
-  return NextResponse.json({ ok: true, arquivosRemovidos: arquivosOk });
+  return NextResponse.json({ ok: true, arquivado: arquivar });
 }
