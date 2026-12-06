@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ExameIdoc } from '@/types/database';
 import { NegatoscopioModal } from '@/components/NegatoscopioModal';
-import { Search, ExternalLink, Eye, User } from 'lucide-react';
+import { Visualizador3D } from '@/components/exames/Visualizador3D';
+import { ehArquivoModelo3D } from '@/lib/modelo3d';
+import { Box, Search, ExternalLink, Eye, User } from 'lucide-react';
 
 export default function CentralIdocPage() {
   const [exames, setExames] = useState<ExameIdoc[]>([]);
@@ -160,8 +162,8 @@ export default function CentralIdocPage() {
                       onClick={() => setExameAberto(exame)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition"
                     >
-                      <Eye size={18} />
-                      Negatoscópio
+                      {ehArquivoModelo3D(exame.imagem_url) ? <Box size={18} /> : <Eye size={18} />}
+                      {ehArquivoModelo3D(exame.imagem_url) ? 'Ver em 3D' : 'Negatoscópio'}
                     </button>
                   )}
 
@@ -191,7 +193,16 @@ export default function CentralIdocPage() {
       </div>
 
       {/* Negatoscópio em tela cheia (sempre visível, independente da rolagem) */}
-      {exameAberto && exameAberto.imagem_url && (
+      {exameAberto && exameAberto.imagem_url && ehArquivoModelo3D(exameAberto.imagem_url) && (
+        <Visualizador3D
+          arquivoUrl={exameAberto.imagem_url}
+          titulo={`${exameAberto.titulo}${
+            exameAberto.pacientes?.nome ? ` — ${exameAberto.pacientes.nome}` : ''
+          }`}
+          onFechar={() => setExameAberto(null)}
+        />
+      )}
+      {exameAberto && exameAberto.imagem_url && !ehArquivoModelo3D(exameAberto.imagem_url) && (
         <NegatoscopioModal
           imagemUrl={exameAberto.imagem_url}
           titulo={`${exameAberto.titulo}${

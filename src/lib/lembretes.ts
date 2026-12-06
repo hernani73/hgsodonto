@@ -1,9 +1,9 @@
+import { enviarEmail as enviarEmailResend } from '@/lib/enviar-email';
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mensagemLembrete } from '@/lib/agenda';
 import { NOME_CLINICA, linkConfirmacao } from '@/lib/publico';
-import { normalizarRemetente } from '@/lib/remetente';
-import { enviarEmail as enviarEmailResend } from '@/lib/enviar-email';
+import { identidadeDaClinica, normalizarRemetente, type IdentidadeEmail } from '@/lib/remetente';
 
 export function escaparHtml(texto: string): string {
   return texto
@@ -22,6 +22,22 @@ export function remetentePaciente(): string {
   );
 }
 
+/** Para onde vão as respostas do paciente. Sem a variável, o campo não é enviado. */
+export function respostaPaciente(): string | undefined {
+  return normalizarRemetente(process.env.PACIENTE_EMAIL_RESPOSTA, '') || undefined;
+}
+
+/** Nome, remetente e resposta do e-mail ao paciente, conforme a clínica dele. */
+export async function identidadeDoEmail(supabase: SupabaseClient, clinicaId: string): Promise<IdentidadeEmail> {
+  const { data } = await supabase.from('clinicas').select('nome').eq('id', clinicaId).maybeSingle();
+  return identidadeDaClinica({
+    clinicaId,
+    principalId: process.env.CLINICA_PRINCIPAL_ID,
+    nomeDaClinica: data?.nome,
+    principal: { nome: NOME_CLINICA, from: remetentePaciente(), replyTo: respostaPaciente() },
+  });
+}
+
 /**
  * Motivo legível de uma falha de envio, para mostrar à equipe (as rotas que usam
  * isto exigem login da equipe). Não inclui a chave, só o remetente e o erro.
@@ -38,6 +54,7 @@ export function explicarErroEmail(error: unknown): string {
 
 interface AgendamentoLembrete {
   id: string;
+  clinica_id: string;
   data: string;
   hora_inicio: string;
   paciente_nome: string;
@@ -49,7 +66,7 @@ interface AgendamentoLembrete {
   pacientes: { email: string | null } | { email: string | null }[] | null;
 }
 
-const CAMPOS = 'id, data, hora_inicio, paciente_nome, prestador, unidade, status, procedimento, confirmacao_token, pacientes ( email )';
+const CAMPOS = 'id, clinica_id, data, hora_inicio, paciente_nome, prestador, unidade, status, procedimento, confirmacao_token, pacientes ( email )';
 
 function emailDoPaciente(ag: AgendamentoLembrete): string | null {
   const p = Array.isArray(ag.pacientes) ? ag.pacientes[0] : ag.pacientes;
@@ -60,9 +77,10 @@ function emailDoPaciente(ag: AgendamentoLembrete): string | null {
 async function enviarEmail(supabase: SupabaseClient, ag: AgendamentoLembrete, email: string) {
   const link = linkConfirmacao(ag.confirmacao_token);
   const texto = mensagemLembrete(ag);
+  const quem = await identidadeDoEmail(supabase, ag.clinica_id);
   const html = `
     <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6; max-width: 520px;">
-      <p style="font-size: 16px; font-weight: bold; color: #4048d8; margin: 0 0 12px;">${escaparHtml(NOME_CLINICA)}</p>
+      <p style="font-size: 16px; font-weight: bold; color: #4048d8; margin: 0 0 12px;">${escaparHtml(quem.nome)}</p>
       <p>${escaparHtml(texto)}</p>
       <p style="margin: 24px 0;">
         <a href="${link}" style="background: #4048d8; color: #fff; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: bold;">
@@ -73,9 +91,10 @@ async function enviarEmail(supabase: SupabaseClient, ag: AgendamentoLembrete, em
     </div>`;
 
   const { error } = await enviarEmailResend({
-    from: remetentePaciente(),
+    from: quem.from,
+    replyTo: quem.replyTo,
     to: email,
-    subject: `Lembrete de consulta - ${NOME_CLINICA}`,
+    subject: `Lembrete de consulta - ${quem.nome}`,
     html,
     text: `${texto}\n\nConfirme ou desmarque: ${link}`,
   });

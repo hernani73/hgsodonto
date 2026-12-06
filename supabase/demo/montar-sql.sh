@@ -6,6 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 M=../migrations
+# Uma migration cita tabelas que só existem no banco real (importadas do Easy Dental):
+# na demo, esse REVOKE é retirado.
+conteudo() { sed '/^REVOKE ALL ON public\.fluxo_caixa/,/;/d' "$1"; }
 {
   echo "-- GERADO por supabase/demo/montar-sql.sh — não edite à mão."
   echo "-- Rode SÓ em um projeto novo do Supabase criado para a demonstração."
@@ -18,9 +21,35 @@ M=../migrations
            $M/20261123_relatorios_caixa.sql \
            $M/20261124_detalhes_procedimentos.sql \
            $M/20261124b_crm_vendas.sql \
+           $M/20261201_hardening_search_path.sql \
+           $M/20261202_fase0_multi_tenant.sql \
+           $M/20261202b_fase1_clinica_id.sql \
+           $M/20261203_fase2_rls_por_clinica.sql \
+           $M/20261203b_fase2b_storage.sql \
+           $M/20261204_fase3_onboarding.sql \
+           $M/20261205_fase5_gating_por_plano.sql \
+           $M/20261206_aviso_trial_vencendo.sql \
+           $M/20261207_tiss_preparo_convenios.sql \
+           $M/20261207b_denticao_overrides.sql \
+           $M/20261208_autorizacao_convenios.sql \
+           $M/20261208_importacao_easydental_ajustes.sql \
+           $M/20261209_boletos.sql \
+           $M/20261210_boletos_segunda_via.sql \
+           $M/20261211_boletos_email.sql \
            80_permissoes.sql \
+           85_clinica_demo.sql \
            90_dados_demo.sql; do
-    echo; echo "-- ===== $(basename "$f") ====="; cat "$f"
+    echo; echo "-- ===== $(basename "$f") ====="; conteudo "$f"
   done
 } > setup-demo.sql
 echo "setup-demo.sql gerado ($(wc -l < setup-demo.sql) linhas)"
+
+# Para a demonstração que JÁ existe (antes das várias clínicas): só o que é novo.
+{
+  echo "-- GERADO por supabase/demo/montar-sql.sh — não edite à mão."
+  echo "-- Rode UMA vez no SQL Editor do projeto Supabase da DEMONSTRAÇÃO já existente."
+  for f in $M/202612*.sql 80_permissoes.sql 85_clinica_demo.sql 90_dados_demo.sql; do
+    echo; echo "-- ===== $(basename "$f") ====="; conteudo "$f"
+  done
+} > atualizar-demo.sql
+echo "atualizar-demo.sql gerado ($(wc -l < atualizar-demo.sql) linhas)"

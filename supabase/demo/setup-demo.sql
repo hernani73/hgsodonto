@@ -1045,6 +1045,810 @@ NOTIFY pgrst, 'reload schema';
 
 COMMIT;
 
+-- ===== 20261201_hardening_search_path.sql =====
+-- Endurecimento (auditoria de segurança, item F4): fixa o search_path das duas
+-- funções auxiliares de gatilho que liam o e-mail do usuário sem defini-lo.
+-- Sem search_path fixo, uma função é avaliada com o search_path de quem a chama;
+-- as demais funções do projeto já usam "SET search_path = public", então aqui
+-- só igualamos a convenção. auth.jwt() já vem qualificado pelo schema, então a
+-- função continua resolvendo normalmente.
+-- Rodar UMA vez no SQL Editor do projeto hgsdental. Idempotente (CREATE OR REPLACE).
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.usuario_atual_email()
+RETURNS text LANGUAGE sql STABLE SET search_path = public AS $$
+  SELECT nullif(auth.jwt() ->> 'email', '')
+$$;
+
+CREATE OR REPLACE FUNCTION public.crm_email_atual()
+RETURNS text LANGUAGE sql STABLE SET search_path = public AS $$
+  SELECT nullif(auth.jwt() ->> 'email', '')
+$$;
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT proname, proconfig FROM pg_proc
+-- WHERE proname IN ('usuario_atual_email', 'crm_email_atual');
+-- Espera-se proconfig = {search_path=public} para as duas.
+
+-- ===== 20261202_fase0_multi_tenant.sql =====
+-- SaaS multi-tenant — FASE 0: fundação (aditiva, SEM mudar o comportamento atual).
+-- Cria a noção de "clínica" (tenant) e a associação usuário↔clínica, semeia a
+-- clínica atual (Dr. Hernani) e cria as funções que a Fase 2 usará na RLS.
+-- A RLS das tabelas de dados AINDA usa is_staff(auth.uid()) — nada muda nesta fase.
+--
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, DEPOIS de 20261201.
+-- Recomendado: testar antes num projeto Supabase de staging (dados de produção/LGPD).
+
+BEGIN;
+
+-- 1) Clínica (tenant) ---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.clinicas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  slug text NOT NULL UNIQUE,
+  plano text NOT NULL DEFAULT 'consultorio'
+    CHECK (plano IN ('essencial', 'consultorio', 'sistema_site')),
+  status text NOT NULL DEFAULT 'trial'
+    CHECK (status IN ('trial', 'ativa', 'atrasada', 'suspensa', 'cancelada')),
+  trial_ends_at timestamptz,
+  -- Vínculo com a assinatura do Mercado Pago (preenchido na Fase 4).
+  mp_preapproval_id text,
+  mp_payer_id text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+
+-- 2) Associação usuário ↔ clínica --------------------------------------------
+-- Substitui, na prática, o papel GLOBAL de public.user_roles: a partir da Fase 2,
+-- o que vale é ser membro ativo de UMA clínica específica.
+CREATE TABLE IF NOT EXISTS public.clinica_usuarios (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  clinica_id uuid NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  papel text NOT NULL DEFAULT 'equipe' CHECK (papel IN ('admin', 'equipe')),
+  ativo boolean NOT NULL DEFAULT true,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (clinica_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS clinica_usuarios_user ON public.clinica_usuarios (user_id) WHERE ativo;
+
+-- 3) Semear a clínica #1 (HGSOdonto) e migrar os usuários de equipe de hoje ----
+DO $$
+DECLARE cid uuid;
+BEGIN
+  SELECT id INTO cid FROM public.clinicas WHERE slug = 'hgsodonto';
+  IF cid IS NULL THEN
+    INSERT INTO public.clinicas (nome, slug, plano, status)
+    VALUES ('HGSOdonto', 'hgsodonto', 'sistema_site', 'ativa')
+    RETURNING id INTO cid;
+  END IF;
+
+  -- Quem já é equipe (user_roles) vira membro da clínica #1, preservando o admin.
+  INSERT INTO public.clinica_usuarios (clinica_id, user_id, papel)
+  SELECT cid, ur.user_id,
+         CASE WHEN bool_or(ur.role = 'admin') THEN 'admin' ELSE 'equipe' END
+  FROM public.user_roles ur
+  GROUP BY ur.user_id
+  ON CONFLICT (clinica_id, user_id) DO NOTHING;
+END $$;
+
+-- 4) Funções (SECURITY DEFINER) que a Fase 2 usará na RLS ----------------------
+-- Clínica "atual" do usuário: a mais antiga em que ele é membro ativo.
+CREATE OR REPLACE FUNCTION public.clinica_atual(_user_id uuid)
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT clinica_id
+  FROM public.clinica_usuarios
+  WHERE user_id = _user_id AND ativo
+  ORDER BY criado_em
+  LIMIT 1
+$$;
+
+-- É membro ativo DAQUELA clínica?
+CREATE OR REPLACE FUNCTION public.is_membro(_user_id uuid, _clinica_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.clinica_usuarios
+    WHERE user_id = _user_id AND clinica_id = _clinica_id AND ativo
+  )
+$$;
+
+GRANT EXECUTE ON FUNCTION public.clinica_atual(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_membro(uuid, uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.clinica_atual(uuid), public.is_membro(uuid, uuid) FROM anon, PUBLIC;
+
+-- 5) RLS das tabelas novas ----------------------------------------------------
+ALTER TABLE public.clinicas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.clinica_usuarios ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.clinicas FROM anon;
+REVOKE ALL ON public.clinica_usuarios FROM anon;
+GRANT SELECT ON public.clinicas TO authenticated;
+GRANT SELECT ON public.clinica_usuarios TO authenticated;
+GRANT ALL ON public.clinicas TO service_role;
+GRANT ALL ON public.clinica_usuarios TO service_role;
+
+DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
+CREATE POLICY "Membro vê a própria clínica" ON public.clinicas
+  FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), id));
+
+DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
+CREATE POLICY "Membro vê a equipe da clínica" ON public.clinica_usuarios
+  FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT nome, slug, plano, status FROM public.clinicas;
+-- SELECT c.slug, u.email, cu.papel
+--   FROM public.clinica_usuarios cu
+--   JOIN public.clinicas c ON c.id = cu.clinica_id
+--   JOIN auth.users u ON u.id = cu.user_id;
+
+-- ===== 20261202b_fase1_clinica_id.sql =====
+-- SaaS multi-tenant — FASE 1: coluna clinica_id em todas as tabelas de dados.
+-- Aditiva e segura: adiciona a coluna (nula) → backfill para a clínica #1 →
+-- trigger que preenche clinica_id nos próximos inserts → SET NOT NULL.
+-- A RLS AINDA é is_staff(auth.uid()) (trocada na Fase 2); o app continua igual.
+--
+-- Rodar UMA vez no SQL Editor do projeto hgsdental, DEPOIS de 20261202 (Fase 0).
+-- Recomendado: testar antes num projeto Supabase de staging.
+
+BEGIN;
+
+-- Preenche clinica_id automaticamente quando o insert não informa.
+-- Pelo usuário logado (clinica_atual); sem usuário (service_role), usa a clínica
+-- padrão ENQUANTO houver só uma — comportamento de clínica única da transição.
+-- Quando existir mais de uma clínica, os inserts via service_role (ex.: webhook
+-- importar-site) deverão passar clinica_id explicitamente (tratado na Fase 3/4).
+CREATE OR REPLACE FUNCTION public.preencher_clinica_id()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE cid uuid;
+BEGIN
+  IF NEW.clinica_id IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+  cid := public.clinica_atual(auth.uid());
+  IF cid IS NULL THEN
+    SELECT id INTO cid FROM public.clinicas ORDER BY criado_em LIMIT 1;
+  END IF;
+  IF cid IS NULL THEN
+    RAISE EXCEPTION 'clinica_id não resolvido: nenhuma clínica para o insert em %', TG_TABLE_NAME;
+  END IF;
+  NEW.clinica_id := cid;
+  RETURN NEW;
+END $$;
+
+DO $$
+DECLARE
+  cid uuid;
+  t text;
+  tabelas text[] := ARRAY[
+    'pacientes', 'pacientes_excluidos', 'agendamentos', 'odontograma_registros',
+    'paciente_pagamentos', 'financeiro_lancamentos', 'financeiro_cancelamentos',
+    'exames_idoc', 'exames_idoc_backup_fase1', 'procedimentos', 'procedimentos_valores',
+    'profissionais', 'convenios', 'anamnese_perguntas', 'anamneses', 'orcamentos',
+    'comissoes_pagamentos', 'estoque_itens', 'estoque_movimentos',
+    'crm_etapas', 'crm_negociacoes', 'crm_atividades', 'profiles'
+  ];
+BEGIN
+  SELECT id INTO cid FROM public.clinicas WHERE slug = 'hgsodonto';
+  IF cid IS NULL THEN
+    RAISE EXCEPTION 'clínica "hgsodonto" não encontrada — rode a Fase 0 (20261202) primeiro';
+  END IF;
+
+  FOREACH t IN ARRAY tabelas LOOP
+    IF to_regclass('public.' || t) IS NULL THEN
+      RAISE NOTICE 'tabela % não existe, pulando', t;
+      CONTINUE;
+    END IF;
+
+    -- coluna (nula por enquanto), com FK para clinicas
+    EXECUTE format(
+      'ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS clinica_id uuid '
+      'REFERENCES public.clinicas(id) ON DELETE CASCADE', t);
+
+    -- backfill: tudo que já existe pertence à clínica #1
+    EXECUTE format('UPDATE public.%I SET clinica_id = %L WHERE clinica_id IS NULL', t, cid);
+
+    -- índice por clínica (filtro padrão das consultas multi-tenant)
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON public.%I (clinica_id)', t || '_clinica_idx', t);
+
+    -- trigger que preenche clinica_id nos próximos inserts
+    EXECUTE format('DROP TRIGGER IF EXISTS set_clinica_id ON public.%I', t);
+    EXECUTE format(
+      'CREATE TRIGGER set_clinica_id BEFORE INSERT ON public.%I '
+      'FOR EACH ROW EXECUTE FUNCTION public.preencher_clinica_id()', t);
+
+    -- agora que não há mais nulos e o trigger garante valor, exige NOT NULL
+    EXECUTE format('ALTER TABLE public.%I ALTER COLUMN clinica_id SET NOT NULL', t);
+  END LOOP;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- Conferência (rode depois, separado):
+-- SELECT c.relname AS tabela,
+--        (SELECT count(*) FROM public.clinicas) AS clinicas,
+--        EXISTS (SELECT 1 FROM information_schema.columns
+--                WHERE table_name = c.relname AND column_name = 'clinica_id') AS tem_clinica_id
+-- FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+-- WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = 'pacientes';
+-- -- Deve não haver nenhuma linha com clinica_id nulo em nenhuma tabela.
+
+-- ===== 20261203_fase2_rls_por_clinica.sql =====
+-- SaaS multi-tenant — FASE 2: RLS por clínica (PASSO CRÍTICO DE SEGURANÇA).
+-- Troca o predicado de todas as políticas de dados de is_staff(auth.uid())
+-- para is_membro(auth.uid(), clinica_id): cada membro só enxerga/escreve as
+-- linhas da SUA clínica. Depois desta fase o isolamento multi-tenant está ativo.
+--
+-- Pré-requisito: Fases 0 e 1 aplicadas (clinica_id existe e está preenchido em todas
+-- as tabelas, e as funções clinica_atual/is_membro existem).
+-- Rodar UMA vez no SQL Editor. TESTAR NO STAGING com 2 clínicas antes da produção
+-- (ver "Teste de isolamento" no rodapé).
+--
+-- Observação sobre o service_role: as rotas do servidor (importar-site, excluir,
+-- rotas públicas por token) usam a chave service_role, que PASSA POR CIMA da RLS —
+-- o comportamento delas não muda. Os triggers de clinica_id continuam valendo.
+--
+-- Storage (buckets fotos_pacientes/exames) NÃO é alterado aqui: continua em
+-- is_staff. O isolamento de arquivos por clínica é a Fase 2b (precisa mudar o
+-- esquema de caminhos para clinica_id/… e migrar os objetos existentes).
+
+BEGIN;
+
+-- 1) Tabelas FOR ALL "Somente equipe" -> por clínica --------------------------
+DO $$
+DECLARE
+  t text;
+  tabelas text[] := ARRAY[
+    'pacientes', 'pacientes_excluidos', 'agendamentos', 'odontograma_registros',
+    'paciente_pagamentos', 'financeiro_lancamentos', 'exames_idoc',
+    'exames_idoc_backup_fase1', 'procedimentos', 'procedimentos_valores',
+    'profissionais', 'convenios', 'anamnese_perguntas', 'anamneses', 'orcamentos',
+    'comissoes_pagamentos', 'estoque_itens', 'estoque_movimentos',
+    'crm_etapas', 'crm_negociacoes', 'crm_atividades'
+  ];
+BEGIN
+  FOREACH t IN ARRAY tabelas LOOP
+    IF to_regclass('public.' || t) IS NULL THEN
+      RAISE NOTICE 'tabela % não existe, pulando', t;
+      CONTINUE;
+    END IF;
+    EXECUTE format('DROP POLICY IF EXISTS "Somente equipe" ON public.%I', t);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_membro(auth.uid(), clinica_id)) '
+      'WITH CHECK (public.is_membro(auth.uid(), clinica_id))', t);
+  END LOOP;
+END $$;
+
+-- 2) financeiro_cancelamentos: "Equipe consulta" (somente SELECT) -------------
+DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
+CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
+  FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
+
+-- 3) profiles: trocar as políticas da EQUIPE (as do paciente continuam) --------
+-- Paciente continua vendo/criando/atualizando a própria ficha (auth.uid() = id).
+-- A equipe passa a ver/atualizar só as fichas da SUA clínica.
+DROP POLICY IF EXISTS "Equipe vê todas as fichas" ON public.profiles;
+DROP POLICY IF EXISTS "Equipe atualiza fichas" ON public.profiles;
+CREATE POLICY "Equipe vê as fichas da clínica" ON public.profiles
+  FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
+CREATE POLICY "Equipe atualiza as fichas da clínica" ON public.profiles
+  FOR UPDATE TO authenticated
+  USING (public.is_membro(auth.uid(), clinica_id))
+  WITH CHECK (public.is_membro(auth.uid(), clinica_id));
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- =====================================================================
+-- Teste de isolamento (rode no STAGING, fora desta transação):
+--
+-- 1) Crie uma 2ª clínica e um 2º usuário membro dela:
+--    INSERT INTO public.clinicas (nome, slug, status) VALUES ('Clínica Teste B','teste-b','ativa');
+--    -- crie um usuário B no Auth (dashboard) e pegue o id dele, então:
+--    INSERT INTO public.clinica_usuarios (clinica_id, user_id, papel)
+--    SELECT id, '<UUID_DO_USUARIO_B>', 'admin' FROM public.clinicas WHERE slug='teste-b';
+--
+-- 2) Insira uma linha de cada clínica (ex.: um paciente para cada) — pelo app
+--    logado como cada usuário, ou via service_role informando clinica_id.
+--
+-- 3) Logado como o usuário B (JWT dele), via PostgREST:
+--    GET /rest/v1/pacientes?select=id,clinica_id
+--    -> deve retornar SÓ os pacientes da clínica B. Nenhuma linha da clínica A (Dr. Hernani).
+--    Repita para orcamentos, financeiro_lancamentos, agendamentos, etc.
+--
+-- 4) Confirme também que o Dr. Hernani (usuário A) continua vendo TODOS os dados
+--    da clínica dele, sem mudança.
+-- =====================================================================
+
+-- ===== 20261203b_fase2b_storage.sql =====
+-- SaaS multi-tenant — FASE 2b: isolamento do Storage por clínica.
+-- Os buckets fotos_pacientes/exames passam a isolar por clínica usando o 1º
+-- segmento do caminho do arquivo como clinica_id (ex.: "<clinica_id>/<paciente>_...").
+-- Enquanto os arquivos antigos (sem prefixo de clínica) não forem migrados, um
+-- FALLBACK os mantém acessíveis apenas à clínica #1 (hgsodonto). Assim nada quebra.
+--
+-- Pré-requisito: Fases 0, 1 e 2 aplicadas. Rodar UMA vez no SQL Editor (staging antes).
+-- O código do app passa a enviar os arquivos já com o prefixo clinica_id/ (ver src/lib/clinica.ts).
+
+BEGIN;
+
+-- Extrai a clínica do caminho: devolve o id SÓ se o 1º segmento for uma clínica real.
+-- Caminhos antigos (flat "<paciente>_ts.jpg" ou folder "<paciente>/arquivo") devolvem NULL.
+CREATE OR REPLACE FUNCTION public.clinica_do_caminho(_name text)
+RETURNS uuid LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE seg text := split_part(_name, '/', 1); c uuid;
+BEGIN
+  BEGIN c := seg::uuid; EXCEPTION WHEN others THEN RETURN NULL; END;
+  RETURN (SELECT id FROM public.clinicas WHERE id = c);
+END $$;
+
+GRANT EXECUTE ON FUNCTION public.clinica_do_caminho(text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.clinica_do_caminho(text) FROM anon, PUBLIC;
+
+-- Remove as policies antigas (is_staff) dos buckets do gerenciador.
+DO $$
+DECLARE pol record;
+BEGIN
+  FOR pol IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND (coalesce(qual, '') || coalesce(with_check, '')) ~ '(fotos_pacientes|exames)'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON storage.objects', pol.policyname);
+  END LOOP;
+END $$;
+
+-- Novas policies: isola pelo prefixo de clínica; fallback só p/ arquivos legados da clínica #1.
+-- (SELECT/UPDATE/DELETE têm o fallback; INSERT exige o prefixo correto — novos uploads já vêm certos.)
+CREATE POLICY "Equipe lê arquivos da clínica" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id IN ('fotos_pacientes', 'exames') AND (
+      public.is_membro(auth.uid(), public.clinica_do_caminho(name))
+      OR (public.clinica_do_caminho(name) IS NULL
+          AND public.is_membro(auth.uid(), (SELECT id FROM public.clinicas WHERE slug = 'hgsodonto')))
+    )
+  );
+
+CREATE POLICY "Equipe envia arquivos da clínica" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id IN ('fotos_pacientes', 'exames')
+    AND public.is_membro(auth.uid(), public.clinica_do_caminho(name))
+  );
+
+CREATE POLICY "Equipe altera arquivos da clínica" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+    bucket_id IN ('fotos_pacientes', 'exames') AND (
+      public.is_membro(auth.uid(), public.clinica_do_caminho(name))
+      OR (public.clinica_do_caminho(name) IS NULL
+          AND public.is_membro(auth.uid(), (SELECT id FROM public.clinicas WHERE slug = 'hgsodonto')))
+    )
+  )
+  WITH CHECK (
+    bucket_id IN ('fotos_pacientes', 'exames')
+    AND public.is_membro(auth.uid(), public.clinica_do_caminho(name))
+  );
+
+CREATE POLICY "Equipe apaga arquivos da clínica" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id IN ('fotos_pacientes', 'exames') AND (
+      public.is_membro(auth.uid(), public.clinica_do_caminho(name))
+      OR (public.clinica_do_caminho(name) IS NULL
+          AND public.is_membro(auth.uid(), (SELECT id FROM public.clinicas WHERE slug = 'hgsodonto')))
+    )
+  );
+
+COMMIT;
+
+-- Depois de migrar os arquivos legados (scripts/migrar-arquivos-clinica.mjs) para o
+-- prefixo clinica_id/, dá para remover o ramo de fallback (clinica_do_caminho IS NULL)
+-- destas policies, deixando o isolamento estrito.
+
+-- ===== 20261204_fase3_onboarding.sql =====
+-- SaaS multi-tenant — FASE 3: onboarding de clínica nova + gate por status.
+-- 1) Separa associação pura (e_membro) de "associação + clínica ativa" (is_membro):
+--    a RLS dos dados passa a exigir que a clínica esteja ATIVA/trial válido/atrasada,
+--    então uma clínica suspensa/cancelada/trial vencido perde acesso aos dados —
+--    é o enforcement de cobrança no banco. O dono ainda enxerga a própria clínica
+--    (para ver o aviso e pagar), porque as policies de clinicas usam e_membro.
+-- 2) Função que cria a clínica nova (trial 14 dias) + o admin, usada pela rota
+--    /api/clinicas/cadastrar (service_role).
+--
+-- Pré-requisito: Fases 0/1/2 aplicadas. Aditiva; testar no staging antes da produção.
+-- A clínica #1 (hgsodonto) é 'ativa' — nada muda para ela.
+
+BEGIN;
+
+-- Associação PURA (ignora status) — para as policies de clinicas/clinica_usuarios,
+-- assim o dono de uma clínica suspensa ainda vê a própria clínica para regularizar.
+CREATE OR REPLACE FUNCTION public.e_membro(_user_id uuid, _clinica_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.clinica_usuarios
+    WHERE user_id = _user_id AND clinica_id = _clinica_id AND ativo
+  )
+$$;
+
+-- is_membro agora é "membro E clínica com acesso liberado" (status).
+-- Usada por TODA a RLS de dados e de storage, então controla o acesso por cobrança.
+CREATE OR REPLACE FUNCTION public.is_membro(_user_id uuid, _clinica_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.clinica_usuarios cu
+    JOIN public.clinicas c ON c.id = cu.clinica_id
+    WHERE cu.user_id = _user_id AND cu.clinica_id = _clinica_id AND cu.ativo
+      AND (
+        c.status IN ('ativa', 'atrasada')
+        OR (c.status = 'trial' AND (c.trial_ends_at IS NULL OR c.trial_ends_at > now()))
+      )
+  )
+$$;
+
+GRANT EXECUTE ON FUNCTION public.e_membro(uuid, uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.e_membro(uuid, uuid) FROM anon, PUBLIC;
+
+-- As policies de clinicas/clinica_usuarios passam a usar e_membro (mostram a clínica
+-- mesmo suspensa). As de DADOS continuam em is_membro (status-aware) sem mudança.
+DROP POLICY IF EXISTS "Membro vê a própria clínica" ON public.clinicas;
+CREATE POLICY "Membro vê a própria clínica" ON public.clinicas
+  FOR SELECT TO authenticated USING (public.e_membro(auth.uid(), id));
+
+DROP POLICY IF EXISTS "Membro vê a equipe da clínica" ON public.clinica_usuarios;
+CREATE POLICY "Membro vê a equipe da clínica" ON public.clinica_usuarios
+  FOR SELECT TO authenticated USING (public.e_membro(auth.uid(), clinica_id));
+
+-- Cria clínica nova (trial de 14 dias) + o usuário admin, de forma atômica.
+-- Só o service_role chama (via /api/clinicas/cadastrar).
+CREATE OR REPLACE FUNCTION public.criar_clinica_com_admin(
+  _nome text, _slug text, _plano text, _admin_id uuid
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE cid uuid;
+BEGIN
+  INSERT INTO public.clinicas (nome, slug, plano, status, trial_ends_at)
+  VALUES (_nome, _slug, _plano, 'trial', now() + interval '14 days')
+  RETURNING id INTO cid;
+
+  INSERT INTO public.clinica_usuarios (clinica_id, user_id, papel)
+  VALUES (cid, _admin_id, 'admin');
+
+  RETURN cid;
+END $$;
+
+REVOKE EXECUTE ON FUNCTION public.criar_clinica_com_admin(text, text, text, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.criar_clinica_com_admin(text, text, text, uuid) TO service_role;
+
+-- Gate de acesso: o usuário é membro ativo de ALGUMA clínica com acesso liberado?
+-- Usada no lugar de is_staff pelo app (login) e pelas rotas de API.
+CREATE OR REPLACE FUNCTION public.tem_acesso(_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.clinica_usuarios cu
+    JOIN public.clinicas c ON c.id = cu.clinica_id
+    WHERE cu.user_id = _user_id AND cu.ativo
+      AND (
+        c.status IN ('ativa', 'atrasada')
+        OR (c.status = 'trial' AND (c.trial_ends_at IS NULL OR c.trial_ends_at > now()))
+      )
+  )
+$$;
+
+GRANT EXECUTE ON FUNCTION public.tem_acesso(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.tem_acesso(uuid) FROM anon, PUBLIC;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- Conferência:
+-- SELECT public.is_membro(u.id, c.id), public.e_membro(u.id, c.id)
+--   FROM public.clinica_usuarios cu
+--   JOIN auth.users u ON u.id=cu.user_id JOIN public.clinicas c ON c.id=cu.clinica_id;
+-- (clínica ativa: ambos true; clínica suspensa: e_membro true, is_membro false)
+
+-- ===== 20261205_fase5_gating_por_plano.sql =====
+-- SaaS multi-tenant — FASE 5: gating por plano (aditiva, reversível).
+-- O plano Essencial (R$89) não inclui Financeiro/Comissões/Estoque/CRM
+-- (ver hernani.github.io/hgsodonto/index.html, seção #planos). Até aqui essas
+-- telas só eram escondidas no menu (Fase 5 do app); esta migração faz o mesmo
+-- valer no banco, para que a restrição não dependa só do cliente confiar na UI.
+--
+-- Rodar UMA vez no SQL Editor, depois da Fase 4 (billing).
+
+BEGIN;
+
+-- Alguma clínica membro de _user_id, com clinica_id = _clinica_id, cujo plano
+-- esteja em _planos? (replica is_membro + confere o plano numa função só, pra
+-- não acrescentar mais uma viagem ao banco nas políticas.)
+CREATE OR REPLACE FUNCTION public.is_membro_com_plano(_user_id uuid, _clinica_id uuid, _planos text[])
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.clinica_usuarios cu
+    JOIN public.clinicas c ON c.id = cu.clinica_id
+    WHERE cu.user_id = _user_id
+      AND cu.clinica_id = _clinica_id
+      AND cu.ativo
+      AND c.plano = ANY (_planos)
+  )
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_membro_com_plano(uuid, uuid, text[]) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.is_membro_com_plano(uuid, uuid, text[]) FROM anon, PUBLIC;
+
+-- Tabelas que exigem plano Consultório ou Sistema+site (tudo que o Essencial
+-- não inclui): Financeiro, Comissões, Estoque e CRM.
+DO $$
+DECLARE
+  t text;
+  tabelas text[] := ARRAY[
+    'financeiro_lancamentos', 'comissoes_pagamentos',
+    'estoque_itens', 'estoque_movimentos',
+    'crm_etapas', 'crm_negociacoes', 'crm_atividades'
+  ];
+BEGIN
+  FOREACH t IN ARRAY tabelas LOOP
+    IF to_regclass('public.' || t) IS NULL THEN
+      RAISE NOTICE 'tabela % não existe, pulando', t;
+      CONTINUE;
+    END IF;
+    EXECUTE format('DROP POLICY IF EXISTS "Somente equipe" ON public.%I', t);
+    EXECUTE format(
+      'CREATE POLICY "Somente equipe" ON public.%I FOR ALL TO authenticated '
+      'USING (public.is_membro_com_plano(auth.uid(), clinica_id, ARRAY[''consultorio'',''sistema_site''])) '
+      'WITH CHECK (public.is_membro_com_plano(auth.uid(), clinica_id, ARRAY[''consultorio'',''sistema_site'']))', t);
+  END LOOP;
+END $$;
+
+-- financeiro_cancelamentos é só leitura ("Equipe consulta" na Fase 2).
+DROP POLICY IF EXISTS "Equipe consulta" ON public.financeiro_cancelamentos;
+CREATE POLICY "Equipe consulta" ON public.financeiro_cancelamentos
+  FOR SELECT TO authenticated
+  USING (public.is_membro_com_plano(auth.uid(), clinica_id, ARRAY['consultorio','sistema_site']));
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- =====================================================================
+-- Nota: isto só filtra LINHAS (RLS) — uma clínica Essencial passa a ver 0
+-- resultados nessas tabelas, sem erro. O app (Fase 5) também esconde esses
+-- itens do menu e mostra uma tela de "disponível no plano Consultório" ao
+-- acessar a rota direto. O Painel continua liberado para todos os planos;
+-- os widgets que dependem de financeiro/estoque simplesmente ficam vazios
+-- para quem está no Essencial — é o comportamento esperado.
+--
+-- Reversão: recriar as mesmas políticas usando public.is_membro(...) em vez
+-- de public.is_membro_com_plano(...) (volta ao predicado da Fase 2).
+
+-- ===== 20261206_aviso_trial_vencendo.sql =====
+-- SaaS multi-tenant — lembrete de trial vencendo por e-mail (aditiva).
+-- Marca quando já avisamos o dono da clínica, para o cron diário não mandar
+-- o mesmo e-mail duas vezes.
+
+BEGIN;
+
+ALTER TABLE public.clinicas
+  ADD COLUMN IF NOT EXISTS trial_aviso_enviado_em timestamptz;
+
+COMMIT;
+
+-- ===== 20261207_tiss_preparo_convenios.sql =====
+-- Preparo para integração TISS (futura): colunas não-sensíveis que identificam
+-- a operadora no padrão TISS, sem armazenar nenhuma credencial ainda (isso só
+-- entra quando houver uma operadora real homologada). Aditiva.
+
+BEGIN;
+
+ALTER TABLE public.convenios
+  ADD COLUMN IF NOT EXISTS tiss_codigo_operadora text,
+  ADD COLUMN IF NOT EXISTS tiss_webservice_url text;
+
+COMMIT;
+
+-- ===== 20261207b_denticao_overrides.sql =====
+-- Override manual de dentição por posição no odontograma: quando a cronologia
+-- por idade não bate com a boca real do paciente (dente decíduo retido,
+-- sucessor que nunca vai nascer etc.), o dentista pode travar, por posição, se
+-- mostra o dente permanente ou o decíduo correspondente. Chave é sempre o
+-- número do dente permanente da posição; valor é 'PERMANENTE' ou 'DECIDUA'.
+-- Aditiva.
+
+BEGIN;
+
+ALTER TABLE public.pacientes
+  ADD COLUMN IF NOT EXISTS denticao_overrides jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+COMMIT;
+
+-- ===== 20261208_autorizacao_convenios.sql =====
+-- Autorização de procedimentos por convênio.
+-- 1) Regras de autorização de cada convênio (canal, prazo, perícia, documentos).
+-- 2) Solicitações de autorização por paciente (status, senha, prazo, validade).
+-- Aditiva: nada existente é alterado. Rodar UMA vez no SQL Editor do projeto.
+
+BEGIN;
+
+ALTER TABLE public.convenios
+  ADD COLUMN IF NOT EXISTS autorizacao_canal text
+    CHECK (autorizacao_canal IS NULL OR autorizacao_canal IN
+      ('PORTAL', 'TELEFONE', 'EMAIL', 'PRESENCIAL', 'NAO_EXIGE')),
+  ADD COLUMN IF NOT EXISTS autorizacao_url text,
+  ADD COLUMN IF NOT EXISTS autorizacao_prazo_dias_uteis integer
+    CHECK (autorizacao_prazo_dias_uteis IS NULL OR autorizacao_prazo_dias_uteis >= 0),
+  ADD COLUMN IF NOT EXISTS autorizacao_prazo_complexo_dias_uteis integer
+    CHECK (autorizacao_prazo_complexo_dias_uteis IS NULL OR autorizacao_prazo_complexo_dias_uteis >= 0),
+  ADD COLUMN IF NOT EXISTS autorizacao_urgencia_dispensa boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS autorizacao_urgencia_prazo_dias_uteis integer
+    CHECK (autorizacao_urgencia_prazo_dias_uteis IS NULL OR autorizacao_urgencia_prazo_dias_uteis >= 0),
+  ADD COLUMN IF NOT EXISTS autorizacao_pericia_inicial boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS autorizacao_pericia_final boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS autorizacao_documentos text,
+  ADD COLUMN IF NOT EXISTS autorizacao_instrucoes text;
+
+CREATE TABLE IF NOT EXISTS public.autorizacoes_convenio (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  clinica_id uuid REFERENCES public.clinicas(id),
+  paciente_id uuid NOT NULL REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  convenio_id uuid REFERENCES public.convenios(id) ON DELETE SET NULL,
+  procedimentos text NOT NULL,
+  dentes text,
+  urgencia boolean NOT NULL DEFAULT false,
+  alta_complexidade boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'A_SOLICITAR' CHECK (status IN
+    ('A_SOLICITAR', 'AGUARDANDO', 'PERICIA_INICIAL', 'AUTORIZADA', 'NEGADA',
+     'PERICIA_FINAL', 'CONCLUIDA', 'CANCELADA')),
+  senha text,
+  solicitada_em date,
+  prazo_limite date,
+  validade date,
+  observacoes text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS autorizacoes_convenio_paciente
+  ON public.autorizacoes_convenio (paciente_id);
+CREATE INDEX IF NOT EXISTS autorizacoes_convenio_clinica_status
+  ON public.autorizacoes_convenio (clinica_id, status);
+
+DROP TRIGGER IF EXISTS autorizacoes_convenio_clinica ON public.autorizacoes_convenio;
+CREATE TRIGGER autorizacoes_convenio_clinica
+  BEFORE INSERT ON public.autorizacoes_convenio
+  FOR EACH ROW EXECUTE FUNCTION public.preencher_clinica_id();
+
+ALTER TABLE public.autorizacoes_convenio ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Somente equipe" ON public.autorizacoes_convenio;
+CREATE POLICY "Somente equipe" ON public.autorizacoes_convenio FOR ALL TO authenticated
+  USING (public.is_membro(auth.uid(), clinica_id))
+  WITH CHECK (public.is_membro(auth.uid(), clinica_id));
+
+COMMIT;
+
+-- ===== 20261208_importacao_easydental_ajustes.sql =====
+-- Ajustes para a importação completa do Easy Dental, conforme diagnóstico do banco.
+-- RLS e a regra "Somente equipe" já existiam nas tabelas novas; aqui entra só o
+-- que faltava. Rodar UMA vez no SQL Editor. Idempotente.
+
+BEGIN;
+
+-- 1) Tirar o acesso anônimo (mesmo padrão das demais tabelas) ------------------
+
+-- 2) autorizacoes_convenio: clinica_id obrigatório, índice e trigger -----------
+UPDATE public.autorizacoes_convenio a
+   SET clinica_id = p.clinica_id
+  FROM public.pacientes p
+ WHERE a.paciente_id = p.id AND a.clinica_id IS NULL;
+ALTER TABLE public.autorizacoes_convenio ALTER COLUMN clinica_id SET NOT NULL;
+CREATE INDEX IF NOT EXISTS autorizacoes_convenio_clinica_idx
+  ON public.autorizacoes_convenio (clinica_id);
+DROP TRIGGER IF EXISTS set_clinica_id ON public.autorizacoes_convenio;
+CREATE TRIGGER set_clinica_id BEFORE INSERT ON public.autorizacoes_convenio
+  FOR EACH ROW EXECUTE FUNCTION public.preencher_clinica_id();
+
+-- 3) id_easydental onde falta, com o mesmo índice único parcial já usado -------
+DO $$
+DECLARE
+  t text;
+  tabelas text[] := ARRAY[
+    'pacientes', 'odontograma_registros', 'financeiro_lancamentos',
+    'paciente_pagamentos', 'exames_idoc', 'convenios', 'procedimentos',
+    'anamneses', 'profissionais'
+  ];
+BEGIN
+  FOREACH t IN ARRAY tabelas LOOP
+    EXECUTE format('ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS id_easydental text', t);
+    EXECUTE format(
+      'CREATE UNIQUE INDEX IF NOT EXISTS %I ON public.%I (clinica_id, id_easydental) '
+      'WHERE id_easydental IS NOT NULL', t || '_id_easydental', t);
+  END LOOP;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- ===== 20261209_boletos.sql =====
+-- Boletos do paciente emitidos pelo Mercado Pago (à vista ou parcelado).
+-- Rodar UMA vez no SQL Editor, antes de configurar MERCADOPAGO_BOLETO_TOKEN.
+-- A equipe só LÊ pelo navegador; quem grava são as rotas do servidor (service_role),
+-- para ninguém marcar boleto como pago à mão.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.paciente_boletos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  clinica_id uuid NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+  paciente_id uuid NOT NULL REFERENCES public.pacientes(id) ON DELETE CASCADE,
+  grupo_id uuid NOT NULL,
+  parcela integer NOT NULL CHECK (parcela >= 1),
+  total_parcelas integer NOT NULL CHECK (total_parcelas >= parcela),
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  vencimento date NOT NULL,
+  descricao text NOT NULL,
+  pagador jsonb NOT NULL,
+  -- agendado: aguardando a data de emissão; emitindo: pedido em andamento.
+  status text NOT NULL DEFAULT 'agendado'
+    CHECK (status IN ('agendado', 'emitindo', 'pendente', 'pago', 'cancelado')),
+  mp_payment_id text UNIQUE,
+  link text,
+  linha_digitavel text,
+  erro text,
+  pago_em date,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS paciente_boletos_paciente_idx ON public.paciente_boletos (paciente_id, vencimento);
+CREATE INDEX IF NOT EXISTS paciente_boletos_agendados_idx ON public.paciente_boletos (vencimento) WHERE status = 'agendado';
+
+ALTER TABLE public.paciente_boletos ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Equipe consulta" ON public.paciente_boletos;
+CREATE POLICY "Equipe consulta" ON public.paciente_boletos
+  FOR SELECT TO authenticated USING (public.is_membro(auth.uid(), clinica_id));
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- ===== 20261210_boletos_segunda_via.sql =====
+-- 2ª via automática de boleto vencido, com multa e juros.
+-- Rodar UMA vez no SQL Editor, ANTES de publicar o código.
+
+BEGIN;
+
+ALTER TABLE public.paciente_boletos
+  ADD COLUMN IF NOT EXISTS segunda_via integer NOT NULL DEFAULT 0,
+  -- Valor e vencimento da primeira emissão: base do cálculo (não há juro sobre juro).
+  ADD COLUMN IF NOT EXISTS valor_original numeric(12,2),
+  ADD COLUMN IF NOT EXISTS vencimento_original date,
+  -- UNIQUE: um boleto só pode ser substituído uma vez.
+  ADD COLUMN IF NOT EXISTS substitui_id uuid UNIQUE REFERENCES public.paciente_boletos(id) ON DELETE SET NULL;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
+
+-- ===== 20261211_boletos_email.sql =====
+-- Envio automático do boleto por e-mail: marca quando foi enviado, para não repetir.
+-- Rodar UMA vez no SQL Editor, ANTES de publicar o código.
+
+ALTER TABLE public.paciente_boletos ADD COLUMN IF NOT EXISTS email_enviado_em timestamptz;
+
+NOTIFY pgrst, 'reload schema';
+
 -- ===== 80_permissoes.sql =====
 -- Demonstração: permissões básicas das tabelas criadas pelas migrations.
 -- Projetos novos do Supabase não dão acesso automático às tabelas novas para os
@@ -1060,6 +1864,12 @@ GRANT EXECUTE ON FUNCTION public.is_staff(uuid) TO authenticated;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 
 COMMIT;
+
+-- ===== 85_clinica_demo.sql =====
+-- Demonstração: a clínica única, fictícia, com todos os recursos liberados.
+UPDATE public.clinicas
+   SET nome = 'Clínica Demonstração', plano = 'sistema_site', status = 'ativa', trial_ends_at = NULL
+ WHERE slug = 'hgsodonto';
 
 -- ===== 90_dados_demo.sql =====
 -- Demonstração: dados 100% fictícios.

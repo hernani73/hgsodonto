@@ -32,6 +32,7 @@ export interface Paciente {
   convenio?: string | null;
   convenio_id?: string | null;
   criado_em?: string;
+  denticao_overrides?: Record<string, 'PERMANENTE' | 'DECIDUA'>;
 }
 
 export interface Agendamento {

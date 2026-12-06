@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { CanalAutorizacao } from '@/lib/autorizacoes';
 import { supabase } from '@/lib/supabase';
 import { PRESTADORES_INICIAIS } from '@/lib/agenda';
 
@@ -30,6 +31,20 @@ export interface Convenio {
   prazo_recebimento_dias?: number | null;
   observacoes?: string | null;
   ativo: boolean;
+  // Preparo para integração TISS futura (sem credenciais ainda).
+  tiss_codigo_operadora?: string | null;
+  tiss_webservice_url?: string | null;
+  // Regras de autorização (ver src/lib/autorizacoes.ts).
+  autorizacao_canal?: CanalAutorizacao | null;
+  autorizacao_url?: string | null;
+  autorizacao_prazo_dias_uteis?: number | null;
+  autorizacao_prazo_complexo_dias_uteis?: number | null;
+  autorizacao_urgencia_dispensa?: boolean;
+  autorizacao_urgencia_prazo_dias_uteis?: number | null;
+  autorizacao_pericia_inicial?: boolean;
+  autorizacao_pericia_final?: boolean;
+  autorizacao_documentos?: string | null;
+  autorizacao_instrucoes?: string | null;
 }
 
 /** Profissionais e convênios cadastrados (ativos e inativos). */

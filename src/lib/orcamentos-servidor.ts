@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface OrcamentoPublico {
   id: string;
+  clinica_id: string;
   numero: number;
   status: string;
   tipo: string;
@@ -26,7 +27,7 @@ export interface OrcamentoPublico {
   convenio: { nome: string } | null;
 }
 
-const CAMPOS = `id, numero, status, tipo, itens, subtotal, desconto, total, entrada, parcelas,
+const CAMPOS = `id, clinica_id, numero, status, tipo, itens, subtotal, desconto, total, entrada, parcelas,
   forma_pagamento, validade, observacoes, criado_em, aprovado_em, aprovado_pelo_paciente, token,
   paciente:pacientes ( nome, email, cpf ),
   profissional:profissionais ( nome, nome_completo, cro ),

@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { clinicaAtualId } from '@/lib/clinica';
 import { comprimirImagem } from '@/lib/comprimirImagem';
 import { ImgPrivada } from '@/components/ArquivoPrivado';
+import { useRecorteFoto } from '@/components/RecorteFoto';
 
 interface FotoPacienteProps {
   pacienteId: string;
@@ -17,10 +19,13 @@ export function FotoPacienteMobile({
   onFotoAtualizada,
 }: FotoPacienteProps) {
   const [enviando, setEnviando] = useState(false);
+  const { recortarAutomatico, modalRecorte } = useRecorteFoto();
 
   const handleCapturarFoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const arquivoOriginal = event.target.files?.item(0);
-    if (!arquivoOriginal) return;
+    const foto = event.target.files?.item(0);
+    event.target.value = '';
+    if (!foto) return;
+    const { arquivo: arquivoOriginal } = await recortarAutomatico(foto, 'ROSTO');
 
     try {
       setEnviando(true);
@@ -32,7 +37,9 @@ export function FotoPacienteMobile({
         arquivoPronto = arquivoOriginal;
       }
 
-      const caminhoArquivo = `${pacienteId}_${Date.now()}.jpg`;
+      const clinicaId = await clinicaAtualId();
+      if (!clinicaId) throw new Error('Clínica não encontrada');
+      const caminhoArquivo = `${clinicaId}/${pacienteId}_${Date.now()}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from('fotos_pacientes')
@@ -71,12 +78,12 @@ export function FotoPacienteMobile({
       alert('Erro ao salvar a foto: ' + mensagem);
     } finally {
       setEnviando(false);
-      event.target.value = '';
     }
   };
 
   return (
     <div className="flex flex-col items-center gap-3 p-4 border border-slate-200 rounded-lg bg-white shadow-sm">
+      {modalRecorte}
       <div className="w-28 h-28 rounded-full overflow-hidden bg-slate-100 border-2 border-marca-700 flex items-center justify-center">
         {fotoAtualUrl ? (
            

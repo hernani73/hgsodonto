@@ -28,3 +28,42 @@ export function normalizarRemetente(valor: string | undefined | null, padrao: st
   const nome = antes.replace(/[,;:]/g, ' ').replace(/\s+/g, ' ').trim();
   return nome ? `${nome} <${email}>` : email;
 }
+
+/** Sem clínica principal configurada, todas são tratadas como principal. */
+export function ehClinicaPrincipal(clinicaId: string | null | undefined, principalId: string | undefined): boolean {
+  const principal = principalId?.trim().toLowerCase();
+  return !principal || clinicaId?.toLowerCase() === principal;
+}
+
+export interface IdentidadeEmail {
+  /** Nome que aparece no cabeçalho e no assunto. */
+  nome: string;
+  from: string;
+  replyTo: string | undefined;
+}
+
+/**
+ * Quem assina o e-mail ao paciente. A clínica principal usa o remetente e o
+ * endereço de resposta configurados; as demais saem como "SorriGo", no mesmo
+ * endereço, com o próprio nome no texto. Sem clínica principal configurada,
+ * todas são tratadas como principal.
+ */
+export function identidadeDaClinica(opcoes: {
+  clinicaId: string | null | undefined;
+  principalId: string | undefined;
+  nomeDaClinica: string | null | undefined;
+  principal: IdentidadeEmail;
+}): IdentidadeEmail {
+  const { principal } = opcoes;
+  if (ehClinicaPrincipal(opcoes.clinicaId, opcoes.principalId)) return principal;
+  return {
+    nome: opcoes.nomeDaClinica?.trim() || 'SorriGo',
+    from: remetenteDoSistema(principal.from),
+    replyTo: undefined,
+  };
+}
+
+/** Avisos do próprio sistema (assinatura, teste grátis): sempre "SorriGo". */
+export function remetenteDoSistema(from: string): string {
+  return `SorriGo <${from.match(EMAIL)?.[0] ?? from}>`;
+}

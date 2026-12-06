@@ -34,6 +34,10 @@ Para montar a sua:
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
    `NEXT_PUBLIC_DEMO=true`, `NEXT_PUBLIC_DEMO_EMAIL` e `NEXT_PUBLIC_DEMO_SENHA`.
 
+Quem já tinha a demonstração antes das várias clínicas roda **uma vez** o
+[`supabase/demo/atualizar-demo.sql`](supabase/demo/atualizar-demo.sql), que atualiza as
+tabelas e **recria os dados fictícios**.
+
 Para restaurar os dados a qualquer momento: `SELECT public.demo_popular();` no SQL
 Editor (o fim do arquivo mostra como agendar isso todo dia com `pg_cron`).
 `setup-demo.sql` é gerado por `supabase/demo/montar-sql.sh` a partir de
@@ -59,7 +63,6 @@ Testes unitários com [Vitest](https://vitest.dev) ficam ao lado do código, em 
 | `gestao.test.ts` | Parcelas do orçamento, alertas clínicos da anamnese e validade de 12 meses |
 | `equipe.test.ts` | Proteção das rotas `/api`: sem token → 401, quem não é da equipe → 403 |
 | `relatorios.test.ts` | Datas dos relatórios no fuso de São Paulo |
-| `procedimentos.test.ts` | Catálogo de procedimentos: nenhum nome antigo some ou muda, sem duplicados, especialidades renomeadas, variantes de canal e submenus do odontograma |
 
 ```bash
 npm test            # roda uma vez

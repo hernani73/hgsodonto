@@ -10,11 +10,13 @@ export function ehRotaPublica(pathname: string | null | undefined): boolean {
 
 export const NOME_CLINICA = process.env.NEXT_PUBLIC_CLINICA_NOME || 'SorriGo';
 
-/** Link para o paciente avaliar a clínica no Google (Perfil da Empresa). */
+/**
+ * Link para o paciente avaliar a clínica no Google (Perfil da Empresa).
+ * Vazio = o botão "Avaliação" da agenda não aparece.
+ */
 export const LINK_AVALIACAO_GOOGLE = MODO_DEMO
   ? LINK_AVALIACAO_DEMO
-  : process.env.NEXT_PUBLIC_GOOGLE_AVALIACAO_URL?.trim() ||
-  'https://g.page/r/CexK3HL4I83GEAI/review';
+  : process.env.NEXT_PUBLIC_GOOGLE_AVALIACAO_URL?.trim() || '';
 
 export const TOKEN_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

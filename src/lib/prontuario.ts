@@ -1,12 +1,21 @@
 import type { OdontogramaRegistro } from '@/types/database';
 
 /**
+ * Procedimentos feitos na boca inteira (Profilaxia e Aplicação Tópica de Flúor): não pertencem a um
+ * dente e não são desenhados no odontograma. Vale também para registros antigos.
+ */
+export function ehBocaToda(procedimento: string): boolean {
+  return /profilaxia|aplicação tópica de flúor/i.test(procedimento);
+}
+
+/**
  * Rótulo da região de um registro que cobre uma arcada ou região inteira
  * (importados do Easy Dental como "[Arcada Inferior]" ou "[Região 16-14]").
  * O registro fica guardado num dente só (ex.: 41), mas vale para a região toda.
- * Retorna null para registros de um dente.
+ * Procedimentos de boca toda retornam "Boca toda". Retorna null para registros de um dente.
  */
 export function rotuloRegiaoRegistro(procedimento: string): string | null {
+  if (ehBocaToda(procedimento)) return 'Boca toda';
   const arcada = procedimento.match(/\[Arcada\s+(Superior|Inferior)\]/i);
   if (arcada) return `Arcada ${arcada[1].toLowerCase()}`;
   const regiao = procedimento.match(/\[Região\s+([^\]]+)\]/i);
@@ -58,6 +67,35 @@ export function extrairDadosProcedimento(reg: OdontogramaRegistro) {
     profissional: 'Dr. Hernani',
     timestamp: criadoEmDate ? criadoEmDate.getTime() : 0,
   };
+}
+
+/**
+ * Junta numa linha só os registros de boca toda repetidos (mesmo procedimento, data,
+ * profissional, status e valor), como os importados que vinham um por dente.
+ * Só afeta a exibição; `quantidade` diz quantos registros a linha representa.
+ */
+export function agruparBocaToda(
+  lista: OdontogramaRegistro[]
+): { reg: OdontogramaRegistro; quantidade: number }[] {
+  const linhas: { reg: OdontogramaRegistro; quantidade: number }[] = [];
+  const porChave = new Map<string, (typeof linhas)[number]>();
+  for (const reg of lista) {
+    if (!ehBocaToda(reg.procedimento || '')) {
+      linhas.push({ reg, quantidade: 1 });
+      continue;
+    }
+    const d = extrairDadosProcedimento(reg);
+    const chave = JSON.stringify([d.titulo, d.dataFormatada, d.profissional, reg.status, Number(reg.valor || 0)]);
+    const existente = porChave.get(chave);
+    if (existente) {
+      existente.quantidade++;
+    } else {
+      const linha = { reg, quantidade: 1 };
+      porChave.set(chave, linha);
+      linhas.push(linha);
+    }
+  }
+  return linhas;
 }
 
 // Sufixo de data que os prontuários importados trazem no texto do procedimento:

@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { CalendarCheck, CalendarX, Clock, MapPin, Stethoscope } from 'lucide-react';
-import { NOME_CLINICA } from '@/lib/publico';
 
 interface Resumo {
+  clinica: string;
   primeiroNome: string;
   data: string;
   hora: string;
@@ -65,7 +65,7 @@ export default function ConfirmarConsultaPage() {
     <main className="min-h-screen bg-[#f4f6f8] flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
         <div className="bg-marca-600 text-white px-6 py-4">
-          <p className="text-lg font-bold">{NOME_CLINICA}</p>
+          <p className="text-lg font-bold">{resumo?.clinica}</p>
           <p className="text-xs opacity-90">Confirmação de consulta</p>
         </div>
 
