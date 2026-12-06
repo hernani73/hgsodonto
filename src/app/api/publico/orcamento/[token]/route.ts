@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clinicaExibida } from '@/lib/clinica-servidor';
 import { supabaseServidor } from '@/lib/supabase-servidor';
 import { type OrcamentoPublico, lerOrcamento, podeAprovar } from '@/lib/orcamentos-servidor';
 import { TOKEN_UUID } from '@/lib/publico';
@@ -50,7 +51,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const { token } = await params;
   const r = await carregar(token);
   if ('erro' in r) return r.erro;
-  return NextResponse.json(paraPaciente(r.o), { headers: { 'Cache-Control': 'no-store' } });
+  const { nome } = await clinicaExibida(r.supabase, r.o.clinica_id);
+  return NextResponse.json({ ...paraPaciente(r.o), clinica: nome }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -79,5 +81,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ erro: 'não foi possível registrar' }, { status: 500 });
   }
   const atualizado = await lerOrcamento(supabase, { id: o.id });
-  return NextResponse.json(paraPaciente(atualizado ?? o));
+  const { nome } = await clinicaExibida(supabase, o.clinica_id);
+  return NextResponse.json({ ...paraPaciente(atualizado ?? o), clinica: nome });
 }

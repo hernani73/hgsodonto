@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase, buscarTodos } from '@/lib/supabase';
-import { extrairDadosProcedimento } from '@/lib/prontuario';
+import { ehBocaToda, extrairDadosProcedimento } from '@/lib/prontuario';
 import { limitesDoMes, moeda, useProfissionais, type Profissional } from '@/lib/gestao';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Percent, Wallet } from 'lucide-react';
+import { RecursoBloqueado } from '@/components/layout/RecursoBloqueado';
+import { planoAtual, planoLibera, type Plano } from '@/lib/planos';
 
 interface LinhaRealizada {
   id: string;
@@ -39,6 +41,10 @@ function diaSeguinte(iso: string): string {
  * passaram a REALIZADO no mês. Procedimentos sem profissional contam para o padrão.
  */
 export default function ComissoesPage() {
+  const [plano, setPlano] = useState<Plano | null>(null);
+  useEffect(() => {
+    planoAtual().then(setPlano);
+  }, []);
   const [mes, setMes] = useState(() => {
     const h = new Date();
     return new Date(h.getFullYear(), h.getMonth(), 1);
@@ -178,6 +184,10 @@ export default function ComissoesPage() {
     setAberto(null);
   }
 
+  if (plano && !planoLibera(plano, 'comissoes')) {
+    return <RecursoBloqueado titulo="Comissões" />;
+  }
+
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -274,7 +284,7 @@ export default function ComissoesPage() {
                                 </Link>
                               </td>
                               <td className="py-1.5">
-                                {extrairDadosProcedimento({ ...l, face: '', status: 'REALIZADO' }).titulo} (dente {l.numero_dente})
+                                {extrairDadosProcedimento({ ...l, face: '', status: 'REALIZADO' }).titulo} ({ehBocaToda(l.procedimento) ? 'boca toda' : `dente ${l.numero_dente}`})
                               </td>
                               <td className="py-1.5 text-right">{moeda(l.valor)}</td>
                             </tr>

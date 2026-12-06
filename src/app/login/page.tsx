@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ehEquipe } from '@/lib/equipe';
+import { estadoAcesso } from '@/lib/clinica';
 import { DEMO_EMAIL, DEMO_SENHA, MODO_DEMO } from '@/lib/demo';
 import { Lock, Mail, LogIn, Eye, EyeOff, CalendarHeart, Smile, ShieldCheck } from 'lucide-react';
 
@@ -49,7 +49,8 @@ export default function LoginPage() {
       return;
     }
 
-    if (!(await ehEquipe(supabase, data.user.id))) {
+    const estado = await estadoAcesso();
+    if (estado === 'nao_membro') {
       await supabase.auth.signOut();
       setLoading(false);
       setMensagem({ tipo: 'erro', texto: MSG_NEGADO });
@@ -57,6 +58,11 @@ export default function LoginPage() {
     }
 
     setLoading(false);
+    if (estado === 'bloqueado') {
+      // Equipe de clínica com trial vencido / assinatura suspensa.
+      router.push('/assinatura');
+      return;
+    }
     router.push('/agenda');
     router.refresh();
   }
@@ -185,6 +191,15 @@ export default function LoginPage() {
               <LogIn size={18} />
               {loading ? 'Verificando...' : 'Entrar'}
             </button>
+
+            {!MODO_DEMO && (
+              <p className="text-center text-sm text-stone-500">
+                Novo por aqui?{' '}
+                <a href="/cadastro" className="font-semibold text-marca-600 hover:underline">
+                  Cadastre sua clínica
+                </a>
+              </p>
+            )}
           </form>
         </main>
       </div>

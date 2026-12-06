@@ -11,12 +11,12 @@ const MAPA_STATUS: Record<string, string> = {
 };
 
 // Destinatário configurável na Vercel (AGENDA_EMAIL_DESTINO / AGENDA_NOME_DOUTOR).
-// Os valores padrão mantêm o comportamento anterior caso as variáveis não existam.
-function destinatario() {
-  return {
-    email: process.env.AGENDA_EMAIL_DESTINO || '',
-    nome: process.env.AGENDA_NOME_DOUTOR || 'Hernani Godinho de Souza',
-  };
+// Sem AGENDA_EMAIL_DESTINO o resumo não é enviado: nunca há um endereço padrão,
+// para que a agenda (com nomes de pacientes) de uma clínica não vá para outra pessoa.
+function destinatario(): { email: string; nome: string } | null {
+  const email = process.env.AGENDA_EMAIL_DESTINO?.trim();
+  if (!email) return null;
+  return { email, nome: process.env.AGENDA_NOME_DOUTOR?.trim() || 'equipe' };
 }
 
 function escaparHtml(texto: string): string {
@@ -67,7 +67,12 @@ export async function enviarAgendaDoDia(supabase: SupabaseClient, dataISO: strin
   // Sem marcação na agenda, não há e-mail.
   if (!lista.some((ag) => ag.status !== 'DESMARCADO')) return 0;
 
-  const { email, nome } = destinatario();
+  const dest = destinatario();
+  if (!dest) {
+    console.warn('resumo diário: AGENDA_EMAIL_DESTINO não configurado; e-mail não enviado');
+    return 0;
+  }
+  const { email, nome } = dest;
   const nomeHtml = escaparHtml(nome);
   const dataFormatada = formatarDataAgenda(dataISO);
 

@@ -13,6 +13,8 @@ import {
   type Resultado,
 } from '@/lib/relatorios';
 import { exportarExcel, exportarPdf, formatarValor, type Cabecalho } from '@/lib/relatorios-exportar';
+import { RecursoBloqueado } from '@/components/layout/RecursoBloqueado';
+import { planoAtual, planoLibera, type Plano } from '@/lib/planos';
 
 /** Linhas mostradas por seção na tela (a exportação leva todas). */
 const LIMITE_TELA = 500;
@@ -41,6 +43,10 @@ function filtrosPadrao(def: DefinicaoRelatorio, anterior?: Filtros): Filtros {
 }
 
 export default function RelatoriosPage() {
+  const [plano, setPlano] = useState<Plano | null>(null);
+  useEffect(() => {
+    planoAtual().then(setPlano);
+  }, []);
   const [def, setDef] = useState<DefinicaoRelatorio>(RELATORIOS[0]);
   const [filtros, setFiltros] = useState<Filtros>(() => filtrosPadrao(RELATORIOS[0]));
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -135,6 +141,10 @@ export default function RelatoriosPage() {
 
   const mostraPeriodo = def.periodo === 'obrigatorio' || def.periodo === 'opcional';
   const periodoAtivo = def.periodo === 'obrigatorio' || filtros.usarPeriodo;
+
+  if (plano && !planoLibera(plano, 'relatorios')) {
+    return <RecursoBloqueado titulo="Relatórios" />;
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-7xl">

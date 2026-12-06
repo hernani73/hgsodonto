@@ -1,6 +1,8 @@
 'use client';
 
+import type { PointerEvent, ReactNode } from 'react';
 import { BellRing, Plus } from 'lucide-react';
+import { AlcaRedimensionar } from './AlcaRedimensionar';
 import {
   type Agendamento,
   HORARIOS_GRADE,
@@ -9,6 +11,7 @@ import {
   horaParaMinutos,
   minutosParaHora,
   ocupaHorario,
+  ultimaLinhaDaGrade,
 } from '@/lib/agenda';
 
 const NOMES_DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -33,7 +36,15 @@ export function diasDaSemana(data: Date): Date[] {
 const ehCompromisso = (ag: Agendamento) => ag.procedimento.startsWith('COMPROMISSO');
 
 /** Cartão compacto para a coluna do dia (o completo, com as ações, fica na visão Dia). */
-function CartaoCompacto({ item, onAbrir }: { item: Agendamento; onAbrir: () => void }) {
+function CartaoCompacto({
+  item,
+  onAbrir,
+  alca,
+}: {
+  item: Agendamento;
+  onAbrir: () => void;
+  alca?: ReactNode;
+}) {
   const compromisso = ehCompromisso(item);
   const desmarcado = item.status === 'DESMARCADO';
   const horaFim = minutosParaHora(horaParaMinutos(item.hora_inicio) + (item.duracao_minutos || 30));
@@ -49,7 +60,7 @@ function CartaoCompacto({ item, onAbrir }: { item: Agendamento; onAbrir: () => v
       }}
       title={`${item.hora_inicio.slice(0, 5)}–${horaFim} ${item.paciente_nome}\n${procedimento} (${item.duracao_minutos} min)\n${item.prestador} · ${item.unidade}\n${compromisso ? 'Compromisso' : ROTULO_STATUS_AGENDAMENTO[item.status]}\nClique para abrir o dia.`}
       style={{ backgroundColor: desmarcado ? '#f1f5f9' : item.cor || '#fef08a' }}
-      className={`w-full text-left rounded px-1.5 py-1 border text-[13px] leading-tight text-slate-900 hover:brightness-95 ${
+      className={`relative group/alca w-full text-left rounded px-1.5 py-1 border text-[13px] leading-tight text-slate-900 hover:brightness-95 ${
         compromisso
           ? 'border-l-4 border-l-slate-700 border-black/15'
           : desmarcado
@@ -66,6 +77,7 @@ function CartaoCompacto({ item, onAbrir }: { item: Agendamento; onAbrir: () => v
         </span>
       </div>
       <div className="truncate text-slate-700">{procedimento}</div>
+      {alca}
     </button>
   );
 }
@@ -76,6 +88,9 @@ interface GradeSemanaProps {
   /** Abre a visão Dia na data (ao clicar num agendamento ou no cabeçalho do dia). */
   onAbrirDia: (data: Date) => void;
   onNovoHorario: (data: Date, hora: string) => void;
+  /** Começa a arrastar a borda de baixo do agendamento (mudar a duração). */
+  onRedimensionar?: (item: Agendamento, e: PointerEvent) => void;
+  arrastandoId?: string | null;
 }
 
 /** Semana de segunda a domingo lado a lado, com agendamentos e compromissos. */
@@ -84,6 +99,8 @@ export function GradeSemana({
   agendamentos,
   onAbrirDia,
   onNovoHorario,
+  onRedimensionar,
+  arrastandoId,
 }: GradeSemanaProps) {
   const dias = diasDaSemana(dataSelecionada);
   const hojeISO = formatarDataISO(new Date());
@@ -104,6 +121,14 @@ export function GradeSemana({
     if (m <= primeira) return HORARIOS_GRADE[0];
     if (m >= ultima) return HORARIOS_GRADE[HORARIOS_GRADE.length - 1];
     return minutosParaHora(m - (m % 30));
+  }
+
+  // A alça fica na linha onde o agendamento termina; desmarcados não ocupam a grade.
+  function alcaSeTermina(ag: Agendamento, hora: string): ReactNode {
+    if (!onRedimensionar || !ocupaHorario(ag) || ultimaLinhaDaGrade(ag) !== hora) return null;
+    return (
+      <AlcaRedimensionar onPointerDown={(e) => onRedimensionar(ag, e)} ativa={arrastandoId === ag.id} />
+    );
   }
 
   const colunas = 'grid grid-cols-[3.5rem_repeat(7,minmax(7.5rem,1fr))]';
@@ -170,6 +195,8 @@ export function GradeSemana({
                 return (
                   <div
                     key={iso}
+                    data-linha-hora={hora}
+                    data-linha-data={iso}
                     onClick={() => {
                       if (!ocupado) onNovoHorario(dia, hora);
                     }}
@@ -178,18 +205,24 @@ export function GradeSemana({
                     }`}
                   >
                     {iniciando.map((item) => (
-                      <CartaoCompacto key={item.id} item={item} onAbrir={() => onAbrirDia(dia)} />
+                      <CartaoCompacto
+                        key={item.id}
+                        item={item}
+                        onAbrir={() => onAbrirDia(dia)}
+                        alca={alcaSeTermina(item, hora)}
+                      />
                     ))}
                     {emAndamento.map((item) => (
                       <div
                         key={`${item.id}-${hora}`}
                         style={{ backgroundColor: item.cor || '#fef08a' }}
                         title={`Continuação: ${item.paciente_nome}`}
-                        className={`rounded px-1.5 py-0.5 opacity-60 text-[12px] text-slate-800 truncate border border-dashed ${
+                        className={`relative group/alca rounded px-1.5 py-0.5 opacity-60 text-[12px] text-slate-800 truncate border border-dashed ${
                           ehCompromisso(item) ? 'border-l-4 border-l-slate-700 border-black/20' : 'border-black/15'
                         }`}
                       >
                         ↳ {item.paciente_nome}
+                        {alcaSeTermina(item, hora)}
                       </div>
                     ))}
                     {!ocupado && iniciando.length === 0 && (

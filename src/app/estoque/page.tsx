@@ -21,6 +21,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { RecursoBloqueado } from '@/components/layout/RecursoBloqueado';
+import { planoAtual, planoLibera, type Plano } from '@/lib/planos';
 
 const inputCls =
   'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-marca-500';
@@ -55,6 +57,10 @@ function vencendo(validade?: string | null): 'vencido' | 'proximo' | null {
 }
 
 export default function EstoquePage() {
+  const [plano, setPlano] = useState<Plano | null>(null);
+  useEffect(() => {
+    planoAtual().then(setPlano);
+  }, []);
   const [itens, setItens] = useState<EstoqueItem[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -140,6 +146,10 @@ export default function EstoquePage() {
     const { error } = await supabase.from('estoque_itens').delete().eq('id', i.id);
     if (error) alert('Erro ao excluir: ' + error.message);
     recarregar();
+  }
+
+  if (plano && !planoLibera(plano, 'estoque')) {
+    return <RecursoBloqueado titulo="Estoque" />;
   }
 
   return (
