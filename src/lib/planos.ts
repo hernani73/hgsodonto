@@ -8,7 +8,7 @@ export const NOMES_PLANO: Record<Plano, string> = {
   sistema_site: 'Sistema + site',
 };
 
-// Recursos que o plano Essencial não inclui (ver hernani.github.io/hgsodonto
+// Recursos que o plano Essencial não inclui (ver hernanisouza.com.br/sorrigo
 // seção #planos) — liberados a partir do Consultório. Mesma restrição vale
 // no banco (RLS, migração fase5_gating_por_plano).
 export type Recurso = 'crm' | 'financeiro' | 'comissoes' | 'estoque' | 'relatorios';

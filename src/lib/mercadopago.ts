@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { urlBase } from '@/lib/publico';
 
 // Preço mensal (BRL) de cada plano — precisa bater com o CHECK de clinicas.plano
-// e com o que a landing (hernani.github.io/hgsodonto) anuncia.
+// e com o que a landing (hernanisouza.com.br/sorrigo) anuncia.
 export const PRECOS_PLANO: Record<string, number> = {
   essencial: 89,
   consultorio: 149,
