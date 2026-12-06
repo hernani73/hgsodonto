@@ -99,7 +99,7 @@ export default function ImportarProntuariosPage() {
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const linhas = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
 
-      // Carrega todos os pacientes já cadastrados no HGSOdonto para vincular pelo nome
+      // Carrega todos os pacientes já cadastrados no SorriGo para vincular pelo nome
       const { data: pacientesDB } = await buscarTodos<{ id: string; nome: string }>((de, ate) =>
         supabase.from('pacientes').select('id, nome').order('id').range(de, ate)
       );
@@ -302,7 +302,7 @@ export default function ImportarProntuariosPage() {
                 <div className="text-xs text-amber-700 flex items-center gap-1.5">
                   <AlertTriangle size={18} />
                   {totalSemCadastro} item(ns) ignorado(s) pois o nome do paciente ainda não está
-                  cadastrado no HGSOdonto.
+                  cadastrado no SorriGo.
                 </div>
               )}
             </div>
