@@ -135,3 +135,47 @@ export function formatarTelefoneWhatsApp(telefone: string): string {
   if (!apenasNumeros) return '';
   return apenasNumeros.startsWith('55') ? apenasNumeros : `55${apenasNumeros}`;
 }
+
+/**
+ * Nova duração ao arrastar a borda de baixo de um agendamento até a linha `horaLinha`
+ * da grade: o agendamento passa a terminar no fim dessa linha. Nunca fica menor que
+ * a primeira linha (o fim da linha onde ele começa).
+ */
+export function duracaoAteLinha(horaInicio: string, horaLinha: string, minutosLinha = 30): number {
+  const inicio = horaParaMinutos(horaInicio);
+  const fimLinha = horaParaMinutos(horaLinha) + minutosLinha;
+  const fimMinimo = inicio - (inicio % minutosLinha) + minutosLinha;
+  return Math.max(fimLinha, fimMinimo) - inicio;
+}
+
+/** Outro agendamento do mesmo prestador, no mesmo dia, que se sobrepõe ao intervalo. */
+export function conflitoDeHorario(
+  ag: Pick<Agendamento, 'id' | 'data' | 'prestador' | 'hora_inicio'>,
+  duracao: number,
+  outros: Agendamento[]
+): Agendamento | undefined {
+  const inicio = horaParaMinutos(ag.hora_inicio);
+  const fim = inicio + duracao;
+  return outros.find((o) => {
+    if (o.id === ag.id || o.data !== ag.data || o.prestador !== ag.prestador) return false;
+    if (!ocupaHorario(o)) return false;
+    const oInicio = horaParaMinutos(o.hora_inicio);
+    const oFim = oInicio + (o.duracao_minutos || 30);
+    return inicio < oFim && fim > oInicio;
+  });
+}
+
+/**
+ * Linha da grade onde o agendamento termina (onde fica a borda que se arrasta).
+ * Respeita os limites da grade, como a própria tela.
+ */
+export function ultimaLinhaDaGrade(
+  ag: Pick<Agendamento, 'hora_inicio' | 'duracao_minutos'>,
+  minutosLinha = 30
+): string {
+  const fim = horaParaMinutos(ag.hora_inicio) + (ag.duracao_minutos || 30);
+  const ultima = fim - 1 - ((fim - 1) % minutosLinha);
+  const primeiraGrade = horaParaMinutos(HORARIOS_GRADE[0]);
+  const ultimaGrade = horaParaMinutos(HORARIOS_GRADE[HORARIOS_GRADE.length - 1]);
+  return minutosParaHora(Math.min(Math.max(ultima, primeiraGrade), ultimaGrade));
+}

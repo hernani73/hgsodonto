@@ -3,8 +3,13 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ehEquipe } from '@/lib/equipe';
+import { estadoAcesso } from '@/lib/clinica';
 import { ehRotaPublica } from '@/lib/publico';
+
+// Rotas que aparecem sem o gate normal do gerenciador:
+// login, cadastro de clínica nova e a tela de assinatura (para quem está bloqueado).
+// /desenvolvedor/backup também: quem confere a permissão é a API (não depende de clínica).
+const ROTAS_ABERTAS = ['/login', '/cadastro', '/assinatura', '/desenvolvedor/backup'];
 
 function GuardiaoSessao({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -13,6 +18,7 @@ function GuardiaoSessao({ children }: { children: React.ReactNode }) {
   const [autenticado, setAutenticado] = useState(false);
 
   const isPaginaLogin = pathname === '/login';
+  const isRotaAberta = pathname ? ROTAS_ABERTAS.includes(pathname) : false;
   // Páginas do paciente (confirmação de consulta, orçamento) abrem sem login.
   const isPaginaPublica = ehRotaPublica(pathname);
 
@@ -20,46 +26,50 @@ function GuardiaoSessao({ children }: { children: React.ReactNode }) {
     if (isPaginaPublica) return;
     let ativo = true;
 
-    // Logado não basta: precisa ter papel de equipe. Quem não tem (ex.: paciente
-    // com conta no site) é deslogado e volta para o login com um aviso.
-    async function sessaoDaEquipe(userId: string | undefined): Promise<boolean> {
-      if (!userId) return false;
-      if (await ehEquipe(supabase, userId)) return true;
-      await supabase.auth.signOut();
-      if (ativo) router.replace('/login?acesso=negado');
-      return false;
-    }
-
-    async function checarSessao() {
+    // Decide o acesso: membro de clínica ativa entra; clínica suspensa/trial vencido
+    // vai para /assinatura; quem não é da equipe (paciente) volta para o login.
+    async function avaliar() {
       const { data } = await supabase.auth.getSession();
       if (!ativo) return;
 
-      const temSessao = Boolean(data.session);
-      const liberado = temSessao && (await sessaoDaEquipe(data.session?.user.id));
-      if (!ativo) return;
+      if (!data.session) {
+        setAutenticado(false);
+        setVerificando(false);
+        if (!isPaginaLogin && pathname !== '/cadastro') router.replace('/login');
+        return;
+      }
 
-      setAutenticado(liberado);
+      const estado = await estadoAcesso();
+      if (!ativo) return;
       setVerificando(false);
 
-      if (!temSessao && !isPaginaLogin) {
-        router.replace('/login');
-      } else if (liberado && isPaginaLogin) {
-        router.replace('/agenda');
+      if (estado === 'liberado') {
+        setAutenticado(true);
+        if (isPaginaLogin) router.replace('/agenda');
+        return;
+      }
+
+      setAutenticado(false);
+      if (estado === 'bloqueado') {
+        if (pathname !== '/assinatura') router.replace('/assinatura');
+      } else {
+        // nao_membro: paciente com conta no site não entra no gerenciador.
+        await supabase.auth.signOut();
+        if (pathname !== '/login') router.replace('/login?acesso=negado');
       }
     }
 
-    checarSessao();
+    avaliar();
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         setAutenticado(false);
-        if (pathname !== '/login') router.replace('/login');
+        if (!ROTAS_ABERTAS.includes(pathname ?? '')) router.replace('/login');
         return;
       }
       // Não chamar o Supabase direto dentro deste callback (pode travar o cliente).
-      setTimeout(async () => {
-        const liberado = await sessaoDaEquipe(session.user.id);
-        if (ativo) setAutenticado(liberado);
+      setTimeout(() => {
+        if (ativo) avaliar();
       }, 0);
     });
 
@@ -69,7 +79,7 @@ function GuardiaoSessao({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, isPaginaLogin, isPaginaPublica, router]);
 
-  if (isPaginaLogin || isPaginaPublica) {
+  if (isRotaAberta || isPaginaPublica) {
     return <>{children}</>;
   }
 

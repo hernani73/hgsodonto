@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { NOME_CLINICA } from '@/lib/publico';
 
 interface OrcamentoVisivel {
+  clinica: string;
   numero: number;
   status: string;
   tipo: string;
@@ -85,7 +85,7 @@ export default function OrcamentoPublicoPage() {
       <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 print:shadow-none print:border-0 print:rounded-none">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-marca-600 px-6 py-5">
           <div>
-            <p className="text-xl font-bold text-marca-600">{NOME_CLINICA}</p>
+            <p className="text-xl font-bold text-marca-600">{o.clinica}</p>
             {o.profissional && (
               <p className="text-xs text-slate-600">
                 {o.profissional.nome}
@@ -192,7 +192,7 @@ export default function OrcamentoPublicoPage() {
 
           <div className="hidden print:grid grid-cols-2 gap-10 pt-14 text-xs text-center">
             <p className="border-t border-black pt-1">Assinatura do paciente / responsável</p>
-            <p className="border-t border-black pt-1">{o.profissional?.nome ?? NOME_CLINICA}</p>
+            <p className="border-t border-black pt-1">{o.profissional?.nome ?? o.clinica}</p>
           </div>
 
           <button type="button" onClick={() => window.print()}

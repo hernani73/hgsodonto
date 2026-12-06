@@ -9,6 +9,8 @@ import {
   useConvenios,
   useProfissionais,
 } from '@/lib/gestao';
+import { CONVENIOS_CATALOGO } from '@/lib/convenios-catalogo';
+import { ROTULO_CANAL, regrasSugeridas, type CanalAutorizacao } from '@/lib/autorizacoes';
 import {
   ArrowDown,
   ArrowUp,
@@ -349,6 +351,22 @@ function CadastroConvenios() {
       observacoes: dados.observacoes?.trim() || null,
       desconto_percentual: Number(dados.desconto_percentual) || 0,
       prazo_recebimento_dias: dados.prazo_recebimento_dias ? Number(dados.prazo_recebimento_dias) : null,
+      // Só envia as regras de autorização quando existem (a migration 20261208 pode
+      // ainda não ter sido rodada): um convênio novo sem canal escolhido não as leva.
+      ...(dados.autorizacao_canal !== undefined
+        ? {
+            autorizacao_canal: dados.autorizacao_canal || null,
+            autorizacao_url: dados.autorizacao_url?.trim() || null,
+            autorizacao_prazo_dias_uteis: dados.autorizacao_prazo_dias_uteis ?? null,
+            autorizacao_prazo_complexo_dias_uteis: dados.autorizacao_prazo_complexo_dias_uteis ?? null,
+            autorizacao_urgencia_dispensa: dados.autorizacao_urgencia_dispensa ?? true,
+            autorizacao_urgencia_prazo_dias_uteis: dados.autorizacao_urgencia_prazo_dias_uteis ?? null,
+            autorizacao_pericia_inicial: dados.autorizacao_pericia_inicial ?? false,
+            autorizacao_pericia_final: dados.autorizacao_pericia_final ?? false,
+            autorizacao_documentos: dados.autorizacao_documentos?.trim() || null,
+            autorizacao_instrucoes: dados.autorizacao_instrucoes?.trim() || null,
+          }
+        : {}),
     };
     const { error } = id
       ? await supabase.from('convenios').update(payload).eq('id', id)
@@ -431,8 +449,14 @@ function CadastroConvenios() {
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Nome *</label>
-                <input required className={inputCls} value={form.nome}
+                <input required list="convenios-catalogo" className={inputCls} value={form.nome}
                   onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+                <datalist id="convenios-catalogo">
+                  {CONVENIOS_CATALOGO.map((nome) => <option key={nome} value={nome} />)}
+                </datalist>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Digite ou escolha um dos convênios mais comuns; os demais dados ficam por sua conta.
+                </p>
               </div>
               <div>
                 <label className={labelCls}>Registro ANS</label>
@@ -463,6 +487,90 @@ function CadastroConvenios() {
                 <label className={labelCls}>Observações</label>
                 <textarea rows={2} className={inputCls} value={form.observacoes ?? ''}
                   onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
+              </div>
+            </div>
+            <div className="col-span-2 mt-1 rounded-lg border border-slate-200 p-3 space-y-3 bg-slate-50">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-bold text-slate-800">Autorização de procedimentos</div>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, ...regrasSugeridas(form.nome) })}
+                  className="text-[13px] font-semibold text-marca-700 hover:underline"
+                >
+                  Usar padrão ANS
+                </button>
+              </div>
+              <p className="text-[13px] text-slate-500">
+                Cada operadora tem portal e regras próprios. Preencha conforme o manual do credenciado do seu contrato;
+                o prontuário usa estes dados para calcular o prazo de resposta de cada solicitação.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label className={labelCls}>Como solicitar</label>
+                  <select
+                    className={inputCls}
+                    value={form.autorizacao_canal ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, autorizacao_canal: (e.target.value || null) as CanalAutorizacao | null })
+                    }
+                  >
+                    <option value="">Não informado</option>
+                    {(Object.keys(ROTULO_CANAL) as CanalAutorizacao[]).map((k) => (
+                      <option key={k} value={k}>{ROTULO_CANAL[k]}</option>
+                    ))}
+                  </select>
+                </div>
+                {form.autorizacao_canal && form.autorizacao_canal !== 'NAO_EXIGE' && (
+                  <>
+                    <div className="col-span-2">
+                      <label className={labelCls}>Endereço do portal</label>
+                      <input type="url" placeholder="https://" className={inputCls} value={form.autorizacao_url ?? ''}
+                        onChange={(e) => setForm({ ...form, autorizacao_url: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Prazo de resposta (dias úteis)</label>
+                      <input type="number" min={0} className={inputCls} value={form.autorizacao_prazo_dias_uteis ?? ''}
+                        onChange={(e) => setForm({ ...form, autorizacao_prazo_dias_uteis: e.target.value ? Number(e.target.value) : null })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Alta complexidade (dias úteis)</label>
+                      <input type="number" min={0} className={inputCls} value={form.autorizacao_prazo_complexo_dias_uteis ?? ''}
+                        onChange={(e) => setForm({ ...form, autorizacao_prazo_complexo_dias_uteis: e.target.value ? Number(e.target.value) : null })} />
+                    </div>
+                    <label className="col-span-2 inline-flex items-center gap-2 text-xs text-slate-700">
+                      <input type="checkbox" checked={form.autorizacao_urgencia_dispensa ?? true}
+                        onChange={(e) => setForm({ ...form, autorizacao_urgencia_dispensa: e.target.checked })} />
+                      Urgência dispensa autorização prévia
+                    </label>
+                    {(form.autorizacao_urgencia_dispensa ?? true) && (
+                      <div className="col-span-2">
+                        <label className={labelCls}>Prazo para enviar o pedido depois da urgência (dias úteis)</label>
+                        <input type="number" min={0} className={inputCls} value={form.autorizacao_urgencia_prazo_dias_uteis ?? ''}
+                          onChange={(e) => setForm({ ...form, autorizacao_urgencia_prazo_dias_uteis: e.target.value ? Number(e.target.value) : null })} />
+                      </div>
+                    )}
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                      <input type="checkbox" checked={form.autorizacao_pericia_inicial ?? false}
+                        onChange={(e) => setForm({ ...form, autorizacao_pericia_inicial: e.target.checked })} />
+                      Exige perícia inicial
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                      <input type="checkbox" checked={form.autorizacao_pericia_final ?? false}
+                        onChange={(e) => setForm({ ...form, autorizacao_pericia_final: e.target.checked })} />
+                      Exige perícia final
+                    </label>
+                    <div className="col-span-2">
+                      <label className={labelCls}>Documentos exigidos</label>
+                      <textarea rows={2} className={inputCls} value={form.autorizacao_documentos ?? ''}
+                        onChange={(e) => setForm({ ...form, autorizacao_documentos: e.target.value })} />
+                    </div>
+                    <div className="col-span-2">
+                      <label className={labelCls}>Passo a passo / observações da operadora</label>
+                      <textarea rows={3} className={inputCls} value={form.autorizacao_instrucoes ?? ''}
+                        onChange={(e) => setForm({ ...form, autorizacao_instrucoes: e.target.value })} />
+                    </div>
+                  </>
+                )}
               </div>
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-slate-700">

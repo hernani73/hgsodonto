@@ -3,7 +3,7 @@
 
 import { supabase, buscarTodos } from '@/lib/supabase';
 import { formatarDataISO, ROTULO_STATUS_AGENDAMENTO, type StatusAgendamento } from '@/lib/agenda';
-import { extrairDadosProcedimento } from '@/lib/prontuario';
+import { ehBocaToda, extrairDadosProcedimento } from '@/lib/prontuario';
 import { moeda } from '@/lib/gestao';
 import type { OdontogramaRegistro } from '@/types/database';
 
@@ -813,7 +813,7 @@ const comissoes: DefinicaoRelatorio = {
           profissional: prof?.nome ?? 'Sem profissional',
           paciente: pacientes.get(r.paciente_id)?.nome ?? '',
           procedimento: extrairDadosProcedimento(r).titulo,
-          dente: r.numero_dente || null,
+          dente: ehBocaToda(r.procedimento || '') ? null : r.numero_dente || null,
           valor: num(r.valor),
           pct,
           comissao: (num(r.valor) * pct) / 100,

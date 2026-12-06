@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, CornerDownLeft, Search, User, X, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatarCPF, formatarTelefone } from '@/lib/cpf';
-import { ACOES_RAPIDAS, ITENS_MENU, normalizar } from './navegacao';
+import { planoAtual } from '@/lib/planos';
+import { acoesRapidasParaPlano, itensMenuParaPlano, normalizar } from './navegacao';
 
 interface PacienteBusca {
   id: string;
@@ -35,9 +36,11 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
   const [pacientes, setPacientes] = useState<PacienteBusca[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [indice, setIndice] = useState(0);
+  const [plano, setPlano] = useState<Awaited<ReturnType<typeof planoAtual>>>(null);
 
   useEffect(() => {
     campoRef.current?.focus();
+    planoAtual().then(setPlano);
   }, []);
 
   useEffect(() => {
@@ -76,25 +79,27 @@ export function BuscaGlobal({ onFechar }: { onFechar: () => void }) {
           href: `/pacientes/${p.id}`,
         }))
       : [];
-    const acoes: Opcao[] = ACOES_RAPIDAS.filter((a) => !t || normalizar(a.rotulo).includes(t)).map((a) => ({
-      chave: 'a' + a.href,
-      secao: 'Ações',
-      rotulo: a.rotulo,
-      icone: a.icone,
-      href: a.href,
-    }));
-    const telas: Opcao[] = ITENS_MENU.filter(
-      (i) => !t || normalizar(`${i.rotulo} ${i.descricao} ${i.sinonimos ?? ''}`).includes(t)
-    ).map((i) => ({
-      chave: 't' + i.href,
-      secao: 'Ir para',
-      rotulo: i.rotulo,
-      detalhe: i.descricao,
-      icone: i.icone,
-      href: i.href,
-    }));
+    const acoes: Opcao[] = acoesRapidasParaPlano(plano)
+      .filter((a) => !t || normalizar(a.rotulo).includes(t))
+      .map((a) => ({
+        chave: 'a' + a.href,
+        secao: 'Ações',
+        rotulo: a.rotulo,
+        icone: a.icone,
+        href: a.href,
+      }));
+    const telas: Opcao[] = itensMenuParaPlano(plano)
+      .filter((i) => !t || normalizar(`${i.rotulo} ${i.descricao} ${i.sinonimos ?? ''}`).includes(t))
+      .map((i) => ({
+        chave: 't' + i.href,
+        secao: 'Ir para',
+        rotulo: i.rotulo,
+        detalhe: i.descricao,
+        icone: i.icone,
+        href: i.href,
+      }));
     return [...pacs, ...acoes, ...telas];
-  }, [termo, pacientes]);
+  }, [termo, pacientes, plano]);
 
   const selecionado = Math.min(indice, Math.max(opcoes.length - 1, 0));
 

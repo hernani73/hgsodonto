@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRecorteFoto } from '@/components/RecorteFoto';
 import { supabase } from '@/lib/supabase';
+import { clinicaAtualId } from '@/lib/clinica';
 import { comprimirImagem } from '@/lib/comprimirImagem';
 import { Paciente } from '@/types/database';
 import {
@@ -32,6 +34,7 @@ export function NovoPacienteModal({
   const [erroCpf, setErroCpf] = useState('');
   const [erroTelefone, setErroTelefone] = useState('');
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
+  const { recortarAutomatico, modalRecorte } = useRecorteFoto();
   const [previewFoto, setPreviewFoto] = useState<string>('');
   const [menuFotoAberto, setMenuFotoAberto] = useState(false);
   const [fotoAmpliadaAberta, setFotoAmpliadaAberta] = useState(false);
@@ -129,10 +132,12 @@ export function NovoPacienteModal({
   }
 
   async function handleSelecionarFoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.item(0);
-    if (!file) return;
+    const original = e.target.files?.item(0);
+    e.target.value = '';
+    if (!original) return;
 
     setMenuFotoAberto(false);
+    const { arquivo: file } = await recortarAutomatico(original, 'ROSTO');
 
     try {
       const fotoOtimizada = await comprimirImagem(file);
@@ -141,8 +146,6 @@ export function NovoPacienteModal({
     } catch {
       setArquivoFoto(file);
       setPreviewFoto(URL.createObjectURL(file));
-    } finally {
-      e.target.value = '';
     }
   }
 
@@ -183,7 +186,13 @@ export function NovoPacienteModal({
     let urlFinalFoto = fotoAnteriorUrl;
 
     if (arquivoFoto) {
-      const nomeArquivo = `${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+      const clinicaId = await clinicaAtualId();
+      if (!clinicaId) {
+        alert('Clínica não encontrada. Recarregue a página.');
+        setLoading(false);
+        return;
+      }
+      const nomeArquivo = `${clinicaId}/${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from('fotos_pacientes')
@@ -253,6 +262,7 @@ export function NovoPacienteModal({
 
   return (
     <>
+      {modalRecorte}
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
         <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden my-auto">
           <div className="flex items-center justify-between px-6 py-4 border-b bg-slate-50">

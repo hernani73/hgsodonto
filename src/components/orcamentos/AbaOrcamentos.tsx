@@ -16,8 +16,9 @@ import {
   useProfissionais,
   valorParcela,
 } from '@/lib/gestao';
-import { NOME_CLINICA, linkOrcamento } from '@/lib/publico';
+import { linkOrcamento } from '@/lib/publico';
 import { extrairDadosProcedimento, rotuloRegiaoRegistro } from '@/lib/prontuario';
+import { useClinicaAtual } from '@/lib/useClinicaAtual';
 import type { OdontogramaRegistro, Paciente } from '@/types/database';
 import {
   Check,
@@ -53,6 +54,7 @@ function descreverItem(i: ItemOrcamento): string {
 }
 
 export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
+  const clinica = useClinicaAtual();
   const [orcamentos, setOrcamentos] = useState<Orcamento[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -102,13 +104,17 @@ export function AbaOrcamentos({ paciente, registros }: AbaOrcamentosProps) {
       alert('Paciente sem telefone cadastrado.');
       return;
     }
+    if (!clinica) {
+      alert('Ainda carregando os dados da clínica. Tente de novo.');
+      return;
+    }
     const primeiroNome = paciente.nome.split(' ')[0];
     const parcelas =
       o.parcelas > 1
         ? ` (${o.entrada > 0 ? `entrada de ${moeda(o.entrada)} + ` : ''}${o.parcelas}x de ${moeda(valorParcela(o))})`
         : '';
     const texto =
-      `Olá ${primeiroNome}! Segue o orçamento nº ${o.numero} do seu tratamento na ${NOME_CLINICA}: ` +
+      `Olá ${primeiroNome}! Segue o orçamento nº ${o.numero} do seu tratamento na ${clinica.nome}: ` +
       `total de ${moeda(o.total)}${parcelas}. ` +
       `Veja os detalhes e aprove pelo link: ${linkOrcamento(o.token)}`;
     abrirWhatsApp(urlWhatsApp(tel, texto));

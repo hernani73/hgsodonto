@@ -7,6 +7,7 @@ import {
   type Agendamento,
   type StatusAgendamento,
   HORARIOS_GRADE,
+  conflitoDeHorario,
   UNIDADES_INICIAIS,
   formatarDataISO,
   formatarTelefoneWhatsApp,
@@ -15,14 +16,18 @@ import {
   mensagemLembrete,
   minutosParaHora,
   ocupaHorario,
+  ultimaLinhaDaGrade,
 } from '@/lib/agenda';
 import { tokenSessao, usePrestadoresAgenda } from '@/lib/gestao';
-import { LINK_AVALIACAO_GOOGLE, NOME_CLINICA, linkConfirmacao } from '@/lib/publico';
+import { useClinicaAtual } from '@/lib/useClinicaAtual';
+import { LINK_AVALIACAO_GOOGLE, linkConfirmacao } from '@/lib/publico';
 import { CalendarioFiltros } from '@/components/agenda/CalendarioFiltros';
 import { CartaoAgendamento } from '@/components/agenda/CartaoAgendamento';
 import { ModalNovoAgendamento } from '@/components/agenda/ModalNovoAgendamento';
 import { GradeSemana, diasDaSemana } from '@/components/agenda/GradeSemana';
 import { AcaoPorParametro } from '@/components/layout/AcaoPorParametro';
+import { AlcaRedimensionar } from '@/components/agenda/AlcaRedimensionar';
+import { useRedimensionarAgendamento } from '@/components/agenda/useRedimensionarAgendamento';
 import {
   ChevronLeft,
   ChevronRight,
@@ -32,6 +37,7 @@ import {
 } from 'lucide-react';
 
 export default function AgendaPage() {
+  const clinica = useClinicaAtual();
   const [dataSelecionada, setDataSelecionada] = useState<Date>(() => new Date());
   const [mesCalendario, setMesCalendario] = useState<Date>(() => {
     const hoje = new Date();
@@ -145,8 +151,8 @@ export default function AgendaPage() {
 
   function pedirAvaliacaoWhatsApp(item: Agendamento) {
     const telFormatado = formatarTelefoneWhatsApp(item.pacientes?.telefone ?? '');
-    if (!telFormatado) return;
-    const mensagem = mensagemAvaliacao(item, NOME_CLINICA, LINK_AVALIACAO_GOOGLE);
+    if (!telFormatado || !clinica) return;
+    const mensagem = mensagemAvaliacao(item, clinica.nome, LINK_AVALIACAO_GOOGLE);
     abrirWhatsApp(urlWhatsApp(telFormatado, mensagem));
   }
 
@@ -192,6 +198,30 @@ export default function AgendaPage() {
     }
   }
 
+  async function alterarDuracao(item: Agendamento, duracao: number) {
+    const conflito = conflitoDeHorario(item, duracao, agendamentos);
+    if (
+      conflito &&
+      !window.confirm(
+        `Com ${duracao} min, "${item.paciente_nome}" passa a coincidir com "${conflito.paciente_nome}" (${conflito.hora_inicio.slice(0, 5)}). Deseja manter assim mesmo?`
+      )
+    ) {
+      return;
+    }
+    // Mostra a nova duração na hora; se o banco recusar, a recarga desfaz.
+    setAgendamentos((lista) =>
+      lista.map((ag) => (ag.id === item.id ? { ...ag, duracao_minutos: duracao } : ag))
+    );
+    const { error } = await supabase
+      .from('agendamentos')
+      .update({ duracao_minutos: duracao })
+      .eq('id', item.id);
+    if (error) alert('Erro ao alterar a duração: ' + error.message);
+    carregarAgendamentos();
+  }
+
+  const redimensionar = useRedimensionarAgendamento(alterarDuracao);
+
   const agendamentosFiltrados = useMemo(() => {
     return agendamentos.filter((ag) => {
       if (visao === 'DIA' && ag.data !== dataISO) return false;
@@ -209,6 +239,9 @@ export default function AgendaPage() {
       return matchPrestador && matchUnidade && matchTexto;
     });
   }, [agendamentos, selecaoPrestadores, unidadesSelecionadas, buscaTexto, visao, dataISO]);
+
+  // Durante o arraste da borda, a grade mostra a duração nova antes de salvar.
+  const agendamentosNaGrade = redimensionar.comPrevia(agendamentosFiltrados);
 
   // Pendências do dia: consultas sem confirmação e desmarcadas pelo paciente.
   const pendencias = useMemo(() => {
@@ -356,9 +389,11 @@ export default function AgendaPage() {
           ) : (
             <GradeSemana
               dataSelecionada={dataSelecionada}
-              agendamentos={agendamentosFiltrados}
+              agendamentos={agendamentosNaGrade}
               onAbrirDia={abrirDia}
               onNovoHorario={(data, hora) => abrirNovoHorario(hora, data)}
+              onRedimensionar={redimensionar.iniciar}
+              arrastandoId={redimensionar.arrastandoId}
             />
           )
         ) : (
@@ -369,11 +404,11 @@ export default function AgendaPage() {
             HORARIOS_GRADE.map((hora) => {
               const minAtual = horaParaMinutos(hora);
 
-              const itensIniciando = agendamentosFiltrados.filter(
+              const itensIniciando = agendamentosNaGrade.filter(
                 (ag) => ag.hora_inicio.slice(0, 5) === hora
               );
 
-              const itensEmAndamento = agendamentosFiltrados.filter((ag) => {
+              const itensEmAndamento = agendamentosNaGrade.filter((ag) => {
                 if (!ocupaHorario(ag)) return false;
                 const inicio = horaParaMinutos(ag.hora_inicio);
                 const fim = inicio + (ag.duracao_minutos || 30);
@@ -382,8 +417,22 @@ export default function AgendaPage() {
 
               const horarioOcupado = itensIniciando.some(ocupaHorario) || itensEmAndamento.length > 0;
 
+              // A alça de arrastar fica na linha onde o agendamento termina.
+              const alcaSeTermina = (ag: Agendamento) =>
+                ocupaHorario(ag) && ultimaLinhaDaGrade(ag) === hora ? (
+                  <AlcaRedimensionar
+                    onPointerDown={(e) => redimensionar.iniciar(ag, e)}
+                    ativa={redimensionar.arrastandoId === ag.id}
+                  />
+                ) : null;
+
               return (
-                <div key={hora} className="flex min-h-[48px] group hover:bg-slate-50/80">
+                <div
+                  key={hora}
+                  data-linha-hora={hora}
+                  data-linha-data={dataISO}
+                  className="flex min-h-[48px] group hover:bg-slate-50/80"
+                >
                   <div className="w-14 sm:w-16 shrink-0 border-r border-slate-200 bg-slate-50/60 px-2 py-3 text-right text-xs font-semibold text-slate-500">
                     {hora}
                   </div>
@@ -402,9 +451,10 @@ export default function AgendaPage() {
                         item={item}
                         onWhatsApp={enviarLembreteWhatsApp}
                         onEmail={enviarLembreteEmail}
-                        onPedirAvaliacao={pedirAvaliacaoWhatsApp}
+                        onPedirAvaliacao={LINK_AVALIACAO_GOOGLE && clinica?.principal ? pedirAvaliacaoWhatsApp : undefined}
                         onAlterarStatus={alterarStatus}
                         onExcluir={excluirAgendamento}
+                        alca={alcaSeTermina(item)}
                       />
                     ))}
 
@@ -418,7 +468,7 @@ export default function AgendaPage() {
                         <div
                           key={`${item.id}-${hora}`}
                           style={{ backgroundColor: item.cor || '#fef08a' }}
-                          className={`rounded-md px-3 py-1 border opacity-75 flex items-center justify-between text-[13px] text-slate-800 ${
+                          className={`relative group/alca rounded-md px-3 py-1 border opacity-75 flex items-center justify-between text-[13px] text-slate-800 ${
                             ehCompromisso
                               ? 'border-l-4 border-l-slate-700 border-dashed border-black/20'
                               : 'border-dashed border-black/15'
@@ -430,6 +480,7 @@ export default function AgendaPage() {
                           <span className="text-[12px] uppercase font-bold tracking-wide text-slate-600 shrink-0 ml-2">
                             Ocupado
                           </span>
+                          {alcaSeTermina(item)}
                         </div>
                       );
                     })}
