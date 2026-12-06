@@ -5,15 +5,25 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ehEquipe } from '@/lib/equipe';
 import { DEMO_EMAIL, DEMO_SENHA, MODO_DEMO } from '@/lib/demo';
-import { Lock, Mail, LogIn, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, LogIn, Eye, EyeOff, CalendarHeart, Smile, ShieldCheck } from 'lucide-react';
 
 const MSG_NEGADO =
   'Este acesso é exclusivo da equipe da clínica. Se você é paciente, use a área do paciente no site.';
+
+const DESTAQUES = [
+  { Icone: CalendarHeart, texto: 'Sua agenda do dia, organizada e à mão' },
+  { Icone: Smile, texto: 'Mais tempo para cuidar de cada sorriso' },
+  { Icone: ShieldCheck, texto: 'Acesso restrito à equipe autorizada' },
+];
+
+const CAMPO =
+  'w-full rounded-xl border border-stone-200 bg-stone-50/70 py-3 pl-11 text-sm text-slate-700 transition placeholder:text-stone-400 focus:border-marca-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-marca-100';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState(MODO_DEMO ? DEMO_EMAIL : '');
   const [senha, setSenha] = useState(MODO_DEMO ? DEMO_SENHA : '');
+  const [verSenha, setVerSenha] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null);
 
@@ -52,85 +62,131 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-        {/* Cabeçalho da Marca */}
-        <div className="bg-slate-950 p-8 text-center border-b border-slate-800">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-marca-500/10 text-marca-400 mb-3">
-            <ShieldCheck size={28} />
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-gradient-to-br from-orange-50 via-rose-50 to-marca-100 p-4">
+      {/* Manchas de luz ao fundo */}
+      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-amber-200/50 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-marca-200/60 blur-3xl" />
+
+      <div className="relative grid w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl shadow-marca-900/10 lg:max-w-4xl lg:grid-cols-2">
+        {/* Boas-vindas (computador) */}
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-marca-700 via-marca-600 to-marca-500 p-10 text-white lg:flex">
+          <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-300/30 blur-2xl" />
+          <div aria-hidden className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-rose-300/25 blur-2xl" />
+
+          <p className="relative text-xl font-bold tracking-tight">SorriGo</p>
+
+          <div className="relative py-8">
+            <h2 className="text-3xl font-bold leading-tight">
+              Que bom ter
+              <br />
+              você aqui.
+            </h2>
+            {/* Um sorriso desenhado à mão */}
+            <svg aria-hidden viewBox="0 0 160 36" className="mt-3 h-8 w-36 text-amber-300">
+              <path d="M8 8 C 46 36, 112 36, 152 6" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+            </svg>
+            <ul className="mt-8 space-y-4">
+              {DESTAQUES.map(({ Icone, texto }) => (
+                <li key={texto} className="flex items-center gap-3 text-sm text-marca-50">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                    <Icone size={18} />
+                  </span>
+                  {texto}
+                </li>
+              ))}
+            </ul>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">HGSOdonto</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Acesso restrito a profissionais e equipe autorizada
-          </p>
-        </div>
+
+          <p className="relative text-xs text-marca-100">Gestão Odontológica</p>
+        </aside>
 
         {/* Formulário */}
-        <form onSubmit={handleAutenticacao} className="p-8 space-y-5">
-          {MODO_DEMO && (
-            <div className="p-3 rounded-lg text-xs border bg-amber-50 text-amber-800 border-amber-200">
-              <strong>Demonstração com dados fictícios.</strong> O acesso já vem preenchido: é só clicar em
-              &quot;Entrar no Sistema&quot;. Nenhum e-mail ou mensagem é enviado a pessoas reais.
-            </div>
-          )}
+        <main className="flex flex-col justify-center px-7 py-10 sm:px-10">
+          <div className="mb-7 text-center lg:text-left">
+            <p className="mb-3 text-xl font-bold tracking-tight text-marca-700 lg:hidden">SorriGo</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800">Entre na sua conta</h1>
+            <p className="mt-1 text-sm text-stone-500">Acesso para profissionais e equipe da clínica.</p>
+          </div>
 
-          {aviso && (
-            <div
-              className={`p-3 rounded-lg text-xs font-medium border ${
-                aviso.tipo === 'erro'
-                  ? 'bg-red-50 text-red-700 border-red-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              }`}
+          <form onSubmit={handleAutenticacao} className="space-y-5">
+            {MODO_DEMO && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <strong>Demonstração com dados fictícios.</strong> O acesso já vem preenchido: é só clicar em
+                &quot;Entrar&quot;. Nenhum e-mail ou mensagem é enviado a pessoas reais.
+              </div>
+            )}
+
+            {aviso && (
+              <div
+                role="alert"
+                className={`rounded-xl border p-3 text-xs font-medium ${
+                  aviso.tipo === 'erro'
+                    ? 'border-red-200 bg-red-50 text-red-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {aviso.texto}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-600">
+                E-mail
+              </label>
+              <div className="relative">
+                <Mail size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="doutor@clinica.com.br"
+                  className={`${CAMPO} pr-4`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="senha" className="mb-1.5 block text-sm font-semibold text-slate-600">
+                Senha
+              </label>
+              <div className="relative">
+                <Lock size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  id="senha"
+                  type={verSenha ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="current-password"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="Sua senha"
+                  className={`${CAMPO} pr-12`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerSenha((v) => !v)}
+                  aria-label={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={verSenha}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-stone-400 hover:text-marca-600"
+                >
+                  {verSenha ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-marca-600 py-3 text-sm font-semibold text-white shadow-lg shadow-marca-600/25 transition hover:bg-marca-700 disabled:opacity-50"
             >
-              {aviso.texto}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
-              E-mail Profissional
-            </label>
-            <div className="relative">
-              <Mail size={22} className="absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="doutor@clinica.com.br"
-                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-marca-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
-              Senha de Acesso
-            </label>
-            <div className="relative">
-              <Lock size={22} className="absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-marca-500"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-marca-600 hover:bg-marca-700 text-white py-2.5 rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50"
-          >
-            <LogIn size={22} />
-            {loading ? 'Verificando...' : 'Entrar no Sistema'}
-          </button>
-
-        </form>
+              <LogIn size={18} />
+              {loading ? 'Verificando...' : 'Entrar'}
+            </button>
+          </form>
+        </main>
       </div>
     </div>
   );

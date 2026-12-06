@@ -1,4 +1,4 @@
-# HGSOdonto — gerenciador da clínica
+# SorriGo — gerenciador da clínica
 
 [![CI](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hernani73/hgsodonto/actions/workflows/ci.yml?query=branch%3Amain)
 

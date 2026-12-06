@@ -307,7 +307,7 @@ export default function ImportarFinanceiroPage() {
                 <div className="text-xs text-amber-700 flex items-center gap-1.5">
                   <AlertTriangle size={18} />
                   {totalSemPaciente} lançamento(s) ignorado(s) por não encontrar o paciente
-                  cadastrado no HGSOdonto.
+                  cadastrado no SorriGo.
                 </div>
               )}
             </div>

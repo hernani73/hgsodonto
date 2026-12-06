@@ -68,8 +68,8 @@ describe('mensagens para o paciente', () => {
   });
 
   it('pedido de avaliação inclui clínica e link', () => {
-    const texto = mensagemAvaliacao(consulta, 'HGSOdonto', 'https://g.page/r/abc');
-    expect(texto.startsWith('Olá Maria! Aqui é da HGSOdonto')).toBe(true);
+    const texto = mensagemAvaliacao(consulta, 'SorriGo', 'https://g.page/r/abc');
+    expect(texto.startsWith('Olá Maria! Aqui é da SorriGo')).toBe(true);
     expect(texto.endsWith('https://g.page/r/abc')).toBe(true);
   });
 });

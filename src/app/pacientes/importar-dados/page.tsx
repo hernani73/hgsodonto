@@ -413,7 +413,7 @@ export default function ImportarProntuariosPage() {
                 <div className="text-xs text-amber-700 flex items-center gap-1.5">
                   <AlertTriangle size={18} />
                   {totalSemCadastro} item(ns) ignorado(s) pois o nome do paciente ainda não está
-                  cadastrado no HGSOdonto.
+                  cadastrado no SorriGo.
                 </div>
               )}
             </div>

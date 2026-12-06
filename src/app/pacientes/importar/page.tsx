@@ -154,7 +154,7 @@ export default function ImportarPacientesEasyDentalPage() {
 
     setImportando(false);
     setResultadoImportacao(
-      `${paraImportar.length} paciente(s) importado(s) com sucesso para o HGSOdonto!`
+      `${paraImportar.length} paciente(s) importado(s) com sucesso para o SorriGo!`
     );
     setListaExtraida([]);
   }

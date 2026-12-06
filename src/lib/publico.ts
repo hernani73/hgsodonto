@@ -8,7 +8,7 @@ export function ehRotaPublica(pathname: string | null | undefined): boolean {
   return PREFIXOS_PUBLICOS.some((p) => pathname.startsWith(p));
 }
 
-export const NOME_CLINICA = process.env.NEXT_PUBLIC_CLINICA_NOME || 'HGSOdonto';
+export const NOME_CLINICA = process.env.NEXT_PUBLIC_CLINICA_NOME || 'SorriGo';
 
 /** Link para o paciente avaliar a clínica no Google (Perfil da Empresa). */
 export const LINK_AVALIACAO_GOOGLE = MODO_DEMO
