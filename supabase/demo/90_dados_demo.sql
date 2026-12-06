@@ -133,7 +133,7 @@ BEGIN
                  ORDER BY q.ordem)
           FROM anamnese_perguntas q WHERE q.ativo),
          CASE WHEN n % 3 = 0 THEN 'Paciente relata alergia — conferir antes de prescrever.' END,
-         'demo@hgsodonto.com.br'
+         'demo@sorrigo.com.br'
   FROM unnest(pac[1:12]) WITH ORDINALITY AS t(p, n);
 
   -- Odontograma: procedimentos realizados e planejados -------------------------------
@@ -227,22 +227,22 @@ BEGIN
             (ARRAY['Restauração','Limpeza','Tratamento de canal','Clareamento','Consulta'])[1 + d % 5],
             (ARRAY[250, 220, 1400, 1200, 150])[1 + d % 5],
             (ARRAY['PIX','Cartão de crédito','Cartão de débito','Dinheiro'])[1 + d % 4],
-            CASE WHEN d < 10 AND d % 3 = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia, 'demo@hgsodonto.com.br');
+            CASE WHEN d < 10 AND d % 3 = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia, 'demo@sorrigo.com.br');
   END LOOP;
   FOR d IN 0..2 LOOP
     dia := (date_trunc('month', current_date) - (d || ' months')::interval)::date;
     INSERT INTO financeiro_lancamentos (tipo, categoria, descricao, valor, forma_pagamento, status, data_vencimento, criado_por) VALUES
-      ('DESPESA', 'Aluguel', 'Aluguel do consultório', 3200, 'PIX', 'PAGO', dia + 4, 'demo@hgsodonto.com.br'),
-      ('DESPESA', 'Materiais / Dental', 'Compra de materiais — Dental Exemplo', 1850, 'Boleto', CASE WHEN d = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia + 14, 'demo@hgsodonto.com.br'),
-      ('DESPESA', 'Laboratório', 'Laboratório de prótese (coroas)', 980, 'PIX', 'PAGO', dia + 19, 'demo@hgsodonto.com.br'),
-      ('DESPESA', 'Salários', 'Salário — auxiliar de saúde bucal', 2400, 'PIX', 'PAGO', dia + 5, 'demo@hgsodonto.com.br');
+      ('DESPESA', 'Aluguel', 'Aluguel do consultório', 3200, 'PIX', 'PAGO', dia + 4, 'demo@sorrigo.com.br'),
+      ('DESPESA', 'Materiais / Dental', 'Compra de materiais — Dental Exemplo', 1850, 'Boleto', CASE WHEN d = 0 THEN 'PENDENTE' ELSE 'PAGO' END, dia + 14, 'demo@sorrigo.com.br'),
+      ('DESPESA', 'Laboratório', 'Laboratório de prótese (coroas)', 980, 'PIX', 'PAGO', dia + 19, 'demo@sorrigo.com.br'),
+      ('DESPESA', 'Salários', 'Salário — auxiliar de saúde bucal', 2400, 'PIX', 'PAGO', dia + 5, 'demo@sorrigo.com.br');
   END LOOP;
 
   -- Pagamentos lançados na ficha dos pacientes ----------------------------------------
   INSERT INTO paciente_pagamentos (paciente_id, data_pagamento, valor, forma_pagamento, parcelas, observacao, criado_por)
   SELECT pac[n], current_date - (n * 2), (ARRAY[250, 470, 1400, 220])[1 + n % 4],
          (ARRAY['PIX','Cartão de crédito','Dinheiro'])[1 + n % 3], 1 + n % 3, 'Pagamento de procedimento realizado',
-         'demo@hgsodonto.com.br'
+         'demo@sorrigo.com.br'
   FROM generate_series(1, 20) n;
 
   -- Exames (registros sem arquivo) --------------------------------------------------------
@@ -264,11 +264,11 @@ BEGIN
   -- As entradas/saídas atualizam a quantidade pelo gatilho do estoque.
   FOR item_id IN SELECT id FROM estoque_itens LOOP
     INSERT INTO estoque_movimentos (item_id, tipo, quantidade, motivo, criado_por)
-    VALUES (item_id, 'ENTRADA', 10, 'Compra inicial', 'demo@hgsodonto.com.br');
+    VALUES (item_id, 'ENTRADA', 10, 'Compra inicial', 'demo@sorrigo.com.br');
   END LOOP;
   INSERT INTO estoque_movimentos (item_id, tipo, quantidade, motivo, criado_por)
   SELECT e.id, 'SAIDA', CASE WHEN e.nome LIKE 'Anestésico%' THEN 9 WHEN e.nome LIKE 'Resina%' THEN 7 ELSE 3 END,
-         'Uso em atendimentos', 'demo@hgsodonto.com.br'
+         'Uso em atendimentos', 'demo@sorrigo.com.br'
   FROM estoque_itens e;
 
   -- CRM: funil de vendas --------------------------------------------------------------
@@ -277,11 +277,11 @@ BEGIN
     INSERT INTO crm_negociacoes (etapa_id, nome, telefone, email, origem, campanha, procedimento_interesse,
                                  valor_estimado, responsavel_id, proxima_acao, proxima_acao_em, criado_por)
     VALUES
-      (etapa[1], 'Lead Instagram — Clareamento', '(11) 90000-2001', 'lead1@example.com', 'Instagram', 'Clareamento de verão', 'Clareamento Dental de Consultório (Laser/LED)', 1200, prof_hernani, 'Ligar para agendar avaliação', current_date + 1, 'demo@hgsodonto.com.br'),
-      (etapa[1], 'Lead Google — Implante', '(11) 90000-2002', 'lead2@example.com', 'Google', NULL, 'Implante Dentário Unitário', 3500, prof_hernani, 'Enviar mensagem no WhatsApp', current_date, 'demo@hgsodonto.com.br'),
-      (etapa[least(2, array_length(etapa, 1))], 'Indicação — Facetas', '(11) 90000-2003', 'lead3@example.com', 'Indicação', NULL, 'Faceta Direta em Resina Composta', 2600, prof_hernani, 'Avaliação marcada', current_date + 3, 'demo@hgsodonto.com.br'),
-      (etapa[least(3, array_length(etapa, 1))], 'Site — Tratamento de canal', '(11) 90000-2004', 'lead4@example.com', 'Site', NULL, 'Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 1400, prof_carlos, 'Cobrar retorno do orçamento', current_date + 2, 'demo@hgsodonto.com.br'),
-      (etapa[least(3, array_length(etapa, 1))], 'Instagram — Ortodontia', '(11) 90000-2005', 'lead5@example.com', 'Instagram', 'Sorriso alinhado', 'Aparelho ortodôntico', 4800, prof_ana, 'Enviar orçamento', current_date + 4, 'demo@hgsodonto.com.br');
+      (etapa[1], 'Lead Instagram — Clareamento', '(11) 90000-2001', 'lead1@example.com', 'Instagram', 'Clareamento de verão', 'Clareamento Dental de Consultório (Laser/LED)', 1200, prof_hernani, 'Ligar para agendar avaliação', current_date + 1, 'demo@sorrigo.com.br'),
+      (etapa[1], 'Lead Google — Implante', '(11) 90000-2002', 'lead2@example.com', 'Google', NULL, 'Implante Dentário Unitário', 3500, prof_hernani, 'Enviar mensagem no WhatsApp', current_date, 'demo@sorrigo.com.br'),
+      (etapa[least(2, array_length(etapa, 1))], 'Indicação — Facetas', '(11) 90000-2003', 'lead3@example.com', 'Indicação', NULL, 'Faceta Direta em Resina Composta', 2600, prof_hernani, 'Avaliação marcada', current_date + 3, 'demo@sorrigo.com.br'),
+      (etapa[least(3, array_length(etapa, 1))], 'Site — Tratamento de canal', '(11) 90000-2004', 'lead4@example.com', 'Site', NULL, 'Tratamento Endodôntico Multirradicular (3 ou mais Canais)', 1400, prof_carlos, 'Cobrar retorno do orçamento', current_date + 2, 'demo@sorrigo.com.br'),
+      (etapa[least(3, array_length(etapa, 1))], 'Instagram — Ortodontia', '(11) 90000-2005', 'lead5@example.com', 'Instagram', 'Sorriso alinhado', 'Aparelho ortodôntico', 4800, prof_ana, 'Enviar orçamento', current_date + 4, 'demo@sorrigo.com.br');
   END IF;
 END $$;
 
