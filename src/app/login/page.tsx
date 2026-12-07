@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { estadoAcesso } from '@/lib/clinica';
@@ -79,9 +80,15 @@ export default function LoginPage() {
           <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-300/30 blur-2xl" />
           <div aria-hidden className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-rose-300/25 blur-2xl" />
 
-          <p className="relative text-xl font-bold tracking-tight">SorriGo</p>
+          <Image
+            src="/marca/logo-fundo-escuro.svg"
+            alt="SorriGo — Gestão Odontológica"
+            width={952}
+            height={300}
+            className="relative h-16 w-auto self-start"
+          />
 
-          <div className="relative py-8">
+          <div className="relative flex flex-1 flex-col justify-center py-8">
             <h2 className="text-3xl font-bold leading-tight">
               Que bom ter
               <br />
@@ -102,14 +109,18 @@ export default function LoginPage() {
               ))}
             </ul>
           </div>
-
-          <p className="relative text-xs text-marca-100">Gestão Odontológica</p>
         </aside>
 
         {/* Formulário */}
         <main className="flex flex-col justify-center px-7 py-10 sm:px-10">
           <div className="mb-7 text-center lg:text-left">
-            <p className="mb-3 text-xl font-bold tracking-tight text-marca-700 lg:hidden">SorriGo</p>
+            <Image
+              src="/marca/logo.svg"
+              alt="SorriGo — Gestão Odontológica"
+              width={952}
+              height={300}
+              className="mx-auto mb-5 h-16 w-auto lg:hidden"
+            />
             <h1 className="text-2xl font-bold tracking-tight text-slate-800">Entre na sua conta</h1>
             <p className="mt-1 text-sm text-stone-500">Acesso para profissionais e equipe da clínica.</p>
           </div>
