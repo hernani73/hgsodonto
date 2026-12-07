@@ -33,6 +33,10 @@ export interface Paciente {
   convenio_id?: string | null;
   criado_em?: string;
   denticao_overrides?: Record<string, 'PERMANENTE' | 'DECIDUA'>;
+  /** Preenchido quando o paciente foi arquivado (o prontuário continua guardado). */
+  arquivado_em?: string | null;
+  arquivado_por?: string | null;
+  motivo_arquivamento?: string | null;
 }
 
 export interface Agendamento {

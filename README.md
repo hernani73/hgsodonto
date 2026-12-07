@@ -63,6 +63,7 @@ Testes unitários com [Vitest](https://vitest.dev) ficam ao lado do código, em 
 | `gestao.test.ts` | Parcelas do orçamento, alertas clínicos da anamnese e validade de 12 meses |
 | `equipe.test.ts` | Proteção das rotas `/api`: sem token → 401, quem não é da equipe → 403 |
 | `relatorios.test.ts` | Datas dos relatórios no fuso de São Paulo |
+| `historico.test.ts` | Texto das linhas do histórico do prontuário (o que mudou, arquivamento, exclusões) |
 
 ```bash
 npm test            # roda uma vez
@@ -86,7 +87,7 @@ apenas nas rotas de `src/app/api` (através de `src/lib/supabase-servidor.ts`).
 | --- | --- |
 | `src/app` | Telas (painel, agenda, pacientes, prontuário, exames, financeiro, comissões, estoque, cadastros, tabela de preços, login) |
 | `src/app/confirmar`, `src/app/orcamento` | Páginas abertas ao paciente (sem login), acessadas por link com token |
-| `src/app/api` | Rotas do servidor: excluir paciente, webhook das fichas do site, e-mails da agenda, lembretes, envio de orçamento, rotas públicas (`api/publico`) |
+| `src/app/api` | Rotas do servidor: arquivar/reativar paciente, webhook das fichas do site, e-mails da agenda, lembretes, envio de orçamento, rotas públicas (`api/publico`) |
 | `src/components` | Componentes de tela (odontograma, agenda, prontuário, layout) |
 | `src/lib` | Regras e utilitários (CPF, agenda, procedimentos, links de arquivos privados) |
 | `supabase/migrations` | SQL para rodar no SQL Editor do Supabase, em ordem de nome |
@@ -101,6 +102,27 @@ apenas nas rotas de `src/app/api` (através de `src/lib/supabase-servidor.ts`).
   (`src/lib/arquivosPrivados.ts`).
 - Rotas de API exigem o token da sessão da equipe, o `CRON_SECRET` (cron) ou o
   `SITE_WEBHOOK_SECRET` (webhook).
+
+## Guarda do prontuário
+
+O Código de Ética Odontológica obriga a guardar o prontuário, e a Lei 13.787/2018
+fixa a guarda mínima em 20 anos a partir do último registro
+(`supabase/migrations/20261212_guarda_prontuario.sql`):
+
+- **Paciente não é excluído, é arquivado.** Sai da lista, da busca da agenda e do
+  agendamento; prontuário, exames e fotos ficam guardados e ele pode ser reativado
+  (Dados Cadastrais ou o filtro "Mostrar só os arquivados"). O banco recusa
+  `DELETE` em `pacientes`.
+- **Histórico do prontuário.** Um gatilho grava em `prontuario_historico` cada
+  inclusão, alteração e exclusão em pacientes, odontograma, anamnese e exames, com
+  data, autor e os dados de antes e depois. Ninguém altera nem apaga essas linhas,
+  nem com `service_role`. A aba **Histórico** do prontuário mostra tudo; um
+  procedimento ou exame removido continua lá.
+- **Backups do desenvolvedor** ficam registrados em `backups_desenvolvedor`, que a
+  clínica pode consultar.
+- Para apagar de verdade (reset da demonstração, ou eliminação depois do prazo
+  legal), a rotina roda `SELECT set_config('sorrigo.permitir_exclusao', 'on', true);`
+  na mesma transação. `demo_popular()` já faz isso.
 
 ## Integrações
 

@@ -25,6 +25,7 @@ import { GeradorDocumentos } from '@/components/documentos/GeradorDocumentos';
 import { AbaAnamnese } from '@/components/prontuario/AbaAnamnese';
 import { AbaOrcamentos } from '@/components/orcamentos/AbaOrcamentos';
 import { AbaAutorizacoes } from '@/components/autorizacoes/AbaAutorizacoes';
+import { AbaHistorico } from '@/components/prontuario/AbaHistorico';
 import { type Anamnese, alertasDaAnamnese, anamneseDesatualizada, moeda } from '@/lib/gestao';
 import { formatarCPF, formatarTelefone } from '@/lib/cpf';
 import {
@@ -53,6 +54,7 @@ const ABAS = [
   { id: 'exames', rotulo: 'Exames (iDoc)' },
   { id: 'documentos', rotulo: 'Documentos' },
   { id: 'dados', rotulo: 'Dados Cadastrais' },
+  { id: 'historico', rotulo: 'Histórico' },
 ] as const;
 
 type AbaProntuario = (typeof ABAS)[number]['id'];
@@ -338,7 +340,9 @@ function ConteudoProntuario() {
   }
 
   async function handleExcluirProcedimento(id: string) {
-    const confirmou = window.confirm('Deseja remover este procedimento do prontuário?');
+    const confirmou = window.confirm(
+      'Deseja remover este procedimento do prontuário? Ele sai do odontograma, mas fica registrado na aba Histórico.'
+    );
     if (!confirmou) return;
 
     const { error } = await supabase
@@ -625,6 +629,14 @@ function ConteudoProntuario() {
           </div>
         </div>
 
+        {paciente.arquivado_em && (
+          <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Paciente arquivado em {new Date(paciente.arquivado_em).toLocaleDateString('pt-BR')}
+            {paciente.motivo_arquivamento ? ` (${paciente.motivo_arquivamento})` : ''}. O prontuário
+            continua guardado; para reativar, abra Dados Cadastrais.
+          </div>
+        )}
+
         {/* ABAS HORIZONTAIS */}
         <div className="flex items-center gap-7 overflow-x-auto text-base baixa:text-sm">
           {ABAS.map((aba) => (
@@ -746,7 +758,14 @@ function ConteudoProntuario() {
               onFotoAtualizada={(novaUrl) =>
                 setPaciente((prev) => (prev ? { ...prev, foto_url: novaUrl } : null))
               }
+              onArquivamentoAlterado={carregarDados}
             />
+          </div>
+        )}
+
+        {abaAtiva === 'historico' && (
+          <div className="p-4 max-w-5xl mx-auto">
+            <AbaHistorico pacienteId={paciente.id} />
           </div>
         )}
       </div>

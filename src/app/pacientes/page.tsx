@@ -14,12 +14,13 @@ import {
   Phone,
   FileText,
   Pencil,
-  Trash2,
+  EyeOff,
+  RotateCcw,
   User,
   X,
 } from 'lucide-react';
 import { ImgPrivada } from '@/components/ArquivoPrivado';
-import { excluirPacienteNoServidor } from '@/lib/excluirPaciente';
+import { arquivarPacienteNoServidor } from '@/lib/arquivarPaciente';
 
 function normalizarTexto(texto: string): string {
   return texto
@@ -38,6 +39,7 @@ function ConteudoPacientes() {
   const [loading, setLoading] = useState(true);
   const [modalAberto, setModalAberto] = useState(() => searchParams.get('novo') === '1');
   const [pacienteEditando, setPacienteEditando] = useState<Paciente | null>(null);
+  const [mostrarArquivados, setMostrarArquivados] = useState(false);
 
   // Atualiza a busca / abre o cadastro quando a URL muda (ex.: busca do topo, atalho "Novo Paciente").
   const [paramsAnteriores, setParamsAnteriores] = useState(searchParams);
@@ -62,7 +64,7 @@ function ConteudoPacientes() {
     );
   }
 
-  // Recarrega a lista após criar, editar ou excluir.
+  // Recarrega a lista após criar, editar ou arquivar.
   async function carregarPacientes() {
     setLoading(true);
     const { data, error } = await buscarPacientes();
@@ -93,40 +95,46 @@ function ConteudoPacientes() {
     setModalAberto(true);
   }
 
-  async function excluirPaciente(e: React.MouseEvent, paciente: Paciente) {
+  // Arquivar não apaga nada: o prontuário fica guardado e o paciente pode ser reativado.
+  async function alternarArquivamento(e: React.MouseEvent, paciente: Paciente) {
     e.stopPropagation();
+    const arquivar = !paciente.arquivado_em;
     const confirmou = window.confirm(
-      `Tem certeza que deseja excluir o paciente "${paciente.nome}"? Todos os registros do odontograma e exames vinculados também serão apagados.`
+      arquivar
+        ? `Arquivar "${paciente.nome}"? O paciente sai da lista e da agenda, mas o prontuário, os exames e as fotos continuam guardados.`
+        : `Reativar "${paciente.nome}"?`
     );
-
     if (!confirmou) return;
 
-    // Usa a mesma rota da tela do prontuário: apaga também fotos/exames do Storage
-    // e impede que o webhook do site recrie o paciente.
     try {
-      await excluirPacienteNoServidor(paciente.id);
+      await arquivarPacienteNoServidor(paciente.id, arquivar);
     } catch (err) {
-      alert('Erro ao excluir paciente: ' + (err instanceof Error ? err.message : 'erro inesperado'));
+      alert(err instanceof Error ? err.message : 'Erro inesperado.');
       return;
     }
 
     carregarPacientes();
   }
 
+  const totalArquivados = useMemo(() => pacientes.filter((p) => p.arquivado_em).length, [pacientes]);
+
   // Normaliza nomes/números uma vez por carga da lista, não a cada tecla digitada.
+  // A lista mostra os ativos ou, marcando a opção, só os arquivados.
   const indiceBusca = useMemo(
     () =>
-      pacientes.map((p) => ({
-        paciente: p,
-        nome: normalizarTexto(p.nome),
-        cpf: p.cpf ? limparCPF(p.cpf) : '',
-        telefone: p.telefone ? limparCPF(p.telefone) : '',
-      })),
-    [pacientes]
+      pacientes
+        .filter((p) => Boolean(p.arquivado_em) === mostrarArquivados)
+        .map((p) => ({
+          paciente: p,
+          nome: normalizarTexto(p.nome),
+          cpf: p.cpf ? limparCPF(p.cpf) : '',
+          telefone: p.telefone ? limparCPF(p.telefone) : '',
+        })),
+    [pacientes, mostrarArquivados]
   );
 
   const pacientesFiltrados = useMemo(() => {
-    if (!busca.trim()) return pacientes;
+    if (!busca.trim()) return indiceBusca.map((i) => i.paciente);
 
     const buscaNorm = normalizarTexto(busca);
     const buscaNumeros = limparCPF(busca);
@@ -139,7 +147,7 @@ function ConteudoPacientes() {
             (i.cpf.includes(buscaNumeros) || i.telefone.includes(buscaNumeros)))
       )
       .map((i) => i.paciente);
-  }, [busca, pacientes, indiceBusca]);
+  }, [busca, indiceBusca]);
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto text-slate-700">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -162,7 +170,7 @@ function ConteudoPacientes() {
       </div>
 
       {/* BARRA DE BUSCA INSTANTÂNEA */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 mb-4">
+      <div className="bg-white p-3 rounded-lg border border-slate-200 mb-4 space-y-2">
         <div className="relative">
           <Search className="absolute left-3 top-2.5 text-slate-400" size={20} />
           <input
@@ -184,6 +192,14 @@ function ConteudoPacientes() {
             </button>
           )}
         </div>
+        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={mostrarArquivados}
+            onChange={(e) => setMostrarArquivados(e.target.checked)}
+          />
+          Mostrar só os arquivados ({totalArquivados})
+        </label>
       </div>
 
       {/* TABELA COMPACTA ESTILO EASYDENTAL */}
@@ -194,8 +210,14 @@ function ConteudoPacientes() {
           </div>
         ) : pacientesFiltrados.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500">
-            Nenhum paciente encontrado para &ldquo;{busca}&rdquo;. Clique em{' '}
-            <strong>Novo Paciente</strong> para cadastrar.
+            {mostrarArquivados && !busca.trim() ? (
+              'Nenhum paciente arquivado.'
+            ) : (
+              <>
+                Nenhum paciente encontrado para &ldquo;{busca}&rdquo;. Clique em{' '}
+                <strong>Novo Paciente</strong> para cadastrar.
+              </>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -278,11 +300,11 @@ function ConteudoPacientes() {
 
                         <button
                           type="button"
-                          onClick={(e) => excluirPaciente(e, paciente)}
-                          title="Excluir paciente"
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded transition"
+                          onClick={(e) => alternarArquivamento(e, paciente)}
+                          title={paciente.arquivado_em ? 'Reativar paciente' : 'Arquivar paciente'}
+                          className="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded transition"
                         >
-                          <Trash2 size={18} />
+                          {paciente.arquivado_em ? <RotateCcw size={18} /> : <EyeOff size={18} />}
                         </button>
                       </div>
                     </td>

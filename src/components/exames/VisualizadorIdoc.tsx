@@ -223,7 +223,9 @@ export function VisualizadorIdoc({
   }
 
   async function excluirExame(id: string) {
-    const confirmou = window.confirm('Deseja remover este exame do prontuário?');
+    const confirmou = window.confirm(
+      'Deseja remover este exame do prontuário? Ele sai da lista, mas fica registrado na aba Histórico.'
+    );
     if (!confirmou) return;
 
     const { error } = await supabase.from('exames_idoc').delete().eq('id', id);

@@ -76,6 +76,7 @@ export function ModalNovoAgendamento({
       const { data, error } = await supabase
         .from('pacientes')
         .select('id, nome, telefone, cpf, foto_url')
+        .is('arquivado_em', null)
         .ilike('nome', `%${termo}%`)
         .order('nome', { ascending: true })
         .limit(8);
