@@ -98,7 +98,7 @@ export function ModalAgendamentoCompromisso({
   dataInicial,
   horaInicial,
   prestadorPadrao = 'Dr. Hernani Godinho de Souza',
-  unidadePadrao = 'Jardim Nova Manchest',
+  unidadePadrao = 'Unidade Centro',
 }: ModalCompromissoProps) {
   const [unidade, setUnidade] = useState(unidadePadrao);
   const [sala, setSala] = useState('1');

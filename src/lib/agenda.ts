@@ -80,7 +80,7 @@ export const PRESTADORES_INICIAIS = [
   { nome: 'Dr. Hernani', cor: '#facc15' },
 ];
 
-export const UNIDADES_INICIAIS = ['Clínica Principal', 'Jardim Nova Manchest'];
+export const UNIDADES_INICIAIS = ['Clínica Principal', 'Unidade Centro'];
 
 export const OPCOES_PACIENTE = [
   { label: 'Avaliação / Consulta', duracao: 30, cor: '#facc15' },
