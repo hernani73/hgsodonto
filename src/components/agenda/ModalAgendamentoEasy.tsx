@@ -97,7 +97,7 @@ export function ModalAgendamentoCompromisso({
   onSave,
   dataInicial,
   horaInicial,
-  prestadorPadrao = 'Dr. Hernani Godinho de Souza',
+  prestadorPadrao = '',
   unidadePadrao = 'Unidade Centro',
 }: ModalCompromissoProps) {
   const [unidade, setUnidade] = useState(unidadePadrao);

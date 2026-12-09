@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CanalAutorizacao } from '@/lib/autorizacoes';
 import { supabase } from '@/lib/supabase';
-import { PRESTADORES_INICIAIS } from '@/lib/agenda';
 
 // Tipos e leitura dos cadastros administrativos (migration 20261122_gestao_clinica).
 
@@ -91,14 +90,12 @@ export function useConvenios() {
 }
 
 /**
- * Prestadores da agenda: profissionais ativos do cadastro. Enquanto o cadastro
- * não existe (migration não rodada) ou está vazio, usa a lista fixa antiga.
+ * Prestadores da agenda: profissionais ativos do cadastro da clínica. Clínica
+ * nova abre sem nenhum prestador; eles são cadastrados e alterados em Cadastros.
  */
 export function usePrestadoresAgenda(): { nome: string; cor: string }[] {
-  const { profissionais, carregando } = useProfissionais();
-  const ativos = profissionais.filter((p) => p.ativo);
-  if (carregando || ativos.length === 0) return PRESTADORES_INICIAIS;
-  return ativos.map((p) => ({ nome: p.nome, cor: p.cor }));
+  const { profissionais } = useProfissionais();
+  return profissionais.filter((p) => p.ativo).map((p) => ({ nome: p.nome, cor: p.cor }));
 }
 
 // ---------------------------------------------------------------- Anamnese
