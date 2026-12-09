@@ -54,7 +54,7 @@ export function ModalNovoAgendamento({
 
   const [assuntoCompromisso, setAssuntoCompromisso] = useState('');
   const [procedimento, setProcedimento] = useState('Avaliação / Consulta');
-  const [prestadorModal, setPrestadorModal] = useState(() => prestadores.at(0)?.nome ?? 'Dr. Hernani');
+  const [prestadorModal, setPrestadorModal] = useState(() => prestadores.at(0)?.nome ?? '');
   const [unidadeModal, setUnidadeModal] = useState('Clínica Principal');
   const [duracaoModal, setDuracaoModal] = useState(30);
   const [salvando, setSalvando] = useState(false);
@@ -129,6 +129,10 @@ export function ModalNovoAgendamento({
     e.preventDefault();
 
     if (categoriaModal === 'paciente' && !pacienteNome.trim()) return;
+    if (!prestadorModal) {
+      alert('Cadastre um profissional em Cadastros antes de agendar.');
+      return;
+    }
 
     const novoInicio = horaParaMinutos(horaModal);
     const novoFim = novoInicio + duracaoModal;
@@ -415,6 +419,7 @@ export function ModalNovoAgendamento({
                 onChange={(e) => setPrestadorModal(e.target.value)}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-marca-500"
               >
+                {prestadores.length === 0 && <option value="">Nenhum profissional cadastrado</option>}
                 {prestadores.map((p) => (
                   <option key={p.nome} value={p.nome}>
                     {p.nome}
